@@ -6,8 +6,8 @@ import 'package:relic/relic.dart' show IOAdapter, RelicServer;
 import 'package:server/server.dart';
 
 Future<void> main() async {
-  final config = ServerConfig.fromEnvironment(serverEnvironment());
-  final database = Pool<void>.withUrl(config.databaseUrl);
+  final config = ServerConfig.fromEnvironment(serverEnvironment());//citamo env fajl preko env_file
+  final database = Pool<void>.withUrl(config.databaseUrl);//pravi bazen veza ka bazi
   await seedDemoData(database, now: DateTime.now(), demoPassword: config.demoPassword);
   final terenzo = PostgresTerenzo(database);
   final handlers = TerenzoHandlers(
