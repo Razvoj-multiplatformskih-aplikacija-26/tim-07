@@ -137,6 +137,16 @@ ApiFailure? failureOf(Object error) => switch (error) {
   ReservationRuleViolation(:final error) => error.toFailure(),
   BlockedPeriodRuleViolation(:final error) => error.toFailure(),
   FieldRatingViolation(:final error) => error.toFailure(),
+  ReservationChangedMeanwhile(:final status, :final changedBy, :final changedAt) => ApiFailure(
+    ErrorDto(
+      code: ErrorCodes.invalidStatusTransition,
+      details: {
+        ErrorDetailKeys.status: reservationStatusToCode(status),
+        if (changedBy != null) ErrorDetailKeys.changedBy: roleToCode(changedBy),
+        if (changedAt != null) ErrorDetailKeys.changedAt: instantToJson(changedAt),
+      },
+    ),
+  ),
   ScheduleRuleViolation(error: final ScheduleConflictsWithReservations conflict) =>
     ApiFailure(conflict.toErrorDto()),
   // Ne otkriva da li zapis postoji kod nekog drugog (odluka 4): isto kao tuđ zapis.

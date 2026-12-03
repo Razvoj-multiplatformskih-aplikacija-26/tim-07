@@ -106,11 +106,18 @@ final class CreateReservationRequestDto {
 /// Telo zahteva za odbijanje i otkazivanje, razlog je neobavezan.
 final class ReservationReasonRequestDto {
   final String? reason;
+  final String? expectedStatus;
 
-  const ReservationReasonRequestDto({this.reason});
+  const ReservationReasonRequestDto({this.reason, this.expectedStatus});
 
-  Map<String, Object?> toJson() => {'reason': ?reason};
+  Map<String, Object?> toJson() => {
+    'reason': ?reason,
+    'expectedStatus': ?expectedStatus,
+  };
 
   factory ReservationReasonRequestDto.fromJson(Map<String, Object?> json) =>
-      ReservationReasonRequestDto(reason: jsonOptionalString(json, 'reason'));
+      ReservationReasonRequestDto(
+        reason: jsonOptionalString(json, 'reason'),
+        expectedStatus: jsonOptionalString(json, 'expectedStatus'),
+      );
 }

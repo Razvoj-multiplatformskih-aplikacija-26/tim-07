@@ -38,6 +38,7 @@ export 'src/rules/user_search.dart';
 export 'src/models/reservation_query.dart';
 export 'src/rules/permissions.dart';
 export 'src/rules/field_rating.dart';
+export 'src/rules/status_change_conflict.dart';
 
 // T08 — Preklapanje, blokirani termini i radno vreme.
 export 'src/rules/reservation_overlap.dart';

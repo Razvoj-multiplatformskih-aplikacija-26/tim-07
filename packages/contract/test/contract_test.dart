@@ -531,6 +531,18 @@ void main() {
     });
   });
 
+  group('stanje koje je uređaj video', () {
+    test('otkazivanje nosi očekivano stanje samo kada postoji', () {
+      const request = ReservationReasonRequestDto(expectedStatus: 'pending');
+      expect(ReservationReasonRequestDto.fromJson(request.toJson()).expectedStatus, 'pending');
+      expect(const ReservationReasonRequestDto().toJson(), isEmpty);
+      expect(
+        (ErrorDetailKeys.status, ErrorDetailKeys.changedBy, ErrorDetailKeys.changedAt),
+        ('status', 'changedBy', 'changedAt'),
+      );
+    });
+  });
+
   group('ocena terena', () {
     test('zahtev i odgovor prolaze kroz JSON i nazad', () {
       const request = RateFieldRequestDto(rating: 5, comment: 'Dobro');

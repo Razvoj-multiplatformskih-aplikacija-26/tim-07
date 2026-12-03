@@ -228,11 +228,16 @@ final class TerenzoHandlers {
   Future<Response> confirm(Request request) async {
     final actor = actorOf(request);
     final (reservation, field) = await _visibleReservation(request, actor);
-    if (!canConfirmReservation(actor, reservation, field)) throw _refused(canConfirmReservation(actor, _asIf(reservation, ReservationStatus.pending), field));
+    final roleMayAct = canConfirmReservation(actor, _asIf(reservation, ReservationStatus.pending), field);
+    if (await _settled(reservation, roleMayAct, expected: ReservationStatus.pending, to: ReservationStatus.confirmed)) {
+      return json(200, reservation.toDto().toJson());
+    }
+    if (!canConfirmReservation(actor, reservation, field)) throw _refused(roleMayAct);
     final confirmed = await terenzo.changeStatus(
       reservation.id,
       from: ReservationStatus.pending,
       to: ReservationStatus.confirmed,
+      by: actor.id,
     );
     await _notify(ReservationNotificationKind.confirmed, confirmed, field);
     return json(200, confirmed.toDto().toJson());
@@ -241,15 +246,18 @@ final class TerenzoHandlers {
   Future<Response> reject(Request request) async {
     final actor = actorOf(request);
     final (reservation, field) = await _visibleReservation(request, actor);
-    if (!canRejectReservation(actor, reservation, field)) {
-      throw _refused(canRejectReservation(actor, _asIf(reservation, ReservationStatus.pending), field));
-    }
+    final roleMayAct = canRejectReservation(actor, _asIf(reservation, ReservationStatus.pending), field);
     final object = await readObject(request);
     final body = parseBody(() => ReservationReasonRequestDto.fromJson(object));
+    if (await _settled(reservation, roleMayAct, expected: ReservationStatus.pending, to: ReservationStatus.cancelled)) {
+      return json(200, reservation.toDto().toJson());
+    }
+    if (!canRejectReservation(actor, reservation, field)) throw _refused(roleMayAct);
     final rejected = await terenzo.changeStatus(
       reservation.id,
       from: ReservationStatus.pending,
       to: ReservationStatus.cancelled,
+      by: actor.id,
       reason: body.reason,
     );
     await _notify(ReservationNotificationKind.rejected, rejected, field);
@@ -259,17 +267,41 @@ final class TerenzoHandlers {
   Future<Response> cancel(Request request) async {
     final actor = actorOf(request);
     final (reservation, field) = await _visibleReservation(request, actor);
-    if (!canCancelReservation(actor, reservation, field)) {
-      throw _refused(canCancelReservation(actor, _asIf(reservation, ReservationStatus.confirmed), field));
+    final roleMayAct = canCancelReservation(actor, _asIf(reservation, ReservationStatus.confirmed), field);
+    final object = await readObject(request);
+    final body = parseBody(() => ReservationReasonRequestDto.fromJson(object));
+    final expected = switch (body.expectedStatus) {
+      null => reservation.status,
+      final code => parseBody(() => requireKnown(reservationStatusFromCode(code), 'expectedStatus', code)),
+    };
+    if (await _settled(reservation, roleMayAct, expected: expected, to: ReservationStatus.cancelled)) {
+      return json(200, reservation.toDto().toJson());
     }
+    if (!canCancelReservation(actor, reservation, field)) throw _refused(roleMayAct);
     final error = validateCancellationBy(user: actor, reservation: reservation, now: terenzo.now());
     if (error != null) throw ReservationRuleViolation(error);
     final cancelled = await terenzo.changeStatus(
       reservation.id,
-      from: reservation.status,
+      from: expected,
       to: ReservationStatus.cancelled,
+      by: actor.id,
+      reason: body.reason,
     );
     return json(200, cancelled.toDto().toJson());
+  }
+
+  Future<bool> _settled(
+    Reservation reservation,
+    bool roleMayAct, {
+    required ReservationStatus expected,
+    required ReservationStatus to,
+  }) async {
+    if (!roleMayAct) throw const Refused.forbidden();
+    return switch (decideStatusChange(current: reservation.status, expected: expected, to: to)) {
+      StatusChangeOutcome.sameIntent => true,
+      StatusChangeOutcome.conflict => throw await terenzo.changedMeanwhile(reservation),
+      StatusChangeOutcome.apply => false,
+    };
   }
 
   Future<Response> rateField(Request request) async {

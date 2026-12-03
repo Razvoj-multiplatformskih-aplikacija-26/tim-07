@@ -148,6 +148,10 @@ abstract final class ErrorDetailKeys {
   /// `invalid_approval_transition`: stanje odobrenosti pre i posle.
   static const from = 'from';
   static const to = 'to';
+
+  static const status = 'status';
+  static const changedBy = 'changedBy';
+  static const changedAt = 'changedAt';
 }
 
 /// Greška koju server vraća: `{"error": {"code": "...", "details": {...}}}`.
