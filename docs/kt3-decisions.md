@@ -45,7 +45,7 @@ Bez mreže ekrani koji rade samo uz mrežu kažu „Za ovo je potrebna veza sa s
 
 ## 3. Šta se čuva na uređaju, u kom obliku i koliko unapred
 
-**Odluka.** SQLite preko drift-a, u tabelama sa kolonama (ne JSON tekst), svaki red sa korisnikom kome pripada:
+**Odluka.** SQLite preko drift-a. Svaki red ima kolone po kojima ekran filtrira i sortira (id, korisnik kome pripada, teren, stanje, početak) i ceo DTO iz ugovora kao JSON tekst. Tako se odgovor servera upisuje bez posebnog prevoda, a čita se istim mapiranjem kao sa mreže (kao u primeru sa vežbi). Čuva se:
 - **tereni** iz poslednjeg osvežavanja liste i svaki otvoren detalj;
 - **moje rezervacije:** sve buduće i završene iz poslednjih 30 dana (da bi mogle da se ocene);
 - **omiljeni tereni** prijavljenog korisnika;
@@ -54,7 +54,7 @@ Bez mreže ekrani koji rade samo uz mrežu kažu „Za ovo je potrebna veza sa s
 
 Sesija (token i korisnik) ostaje u `session_storage` iz KT2, ne u lokalnoj bazi.
 
-**Odbačeno.** *Čuvanje celih JSON odgovora kao teksta.* Jednostavnije za upis, ali ekran ne može da filtrira ni da dobije tok promena jednog reda.
+**Odbačeno.** *Samo kolone, bez JSON-a.* Svako novo polje u ugovoru bi tražilo migraciju lokalne baze i ručni prevod u oba smera. *Samo JSON, bez kolona.* Ekran ne bi mogao da filtrira niti da prati promene jednog reda.
 
 ## 4. Šta se briše pri odjavi i isteku prijave
 
@@ -179,3 +179,18 @@ Posle sinhronizacije oba uređaja prikazuju stanje sa servera.
 **Obrazloženje.** Pretraga terena po lokaciji je deo teme od prijave (README, opis sistema).
 
 **Odbačeno.** *Paket `geolocator` sa pub.dev.* Zadatak ga ne računa. *Dodavanje rezervacije u kalendar uređaja.* Korisno, ali manje vezano za glavni posao teme; ostaje rezerva ako primer sa vežbi (tag `week-11`) bude koristio lokaciju.
+
+## 14. Portovi za rad bez mreže
+
+**Odluka.** Lokalna baza i red stoje iza portova iz paketa `domain` (`lib/src/offline/`), po uzoru na `ScheduleFeed` i `StatusChangeSender` iz primera:
+- `FieldsFeed`, `MyReservationsFeed` i `FavoritesFeed`:
+  - `watch…` daje tok (`Stream`) poslednjih sačuvanih podataka zajedno sa vremenom osvežavanja (`Synced`), a `null` znači da još nema podataka;
+  - `refresh…` čita sa servera i upisuje lokalno, a kada ne uspe baca grešku i ne briše podatke;
+  - `clear` briše podatke pri odjavi.
+- `OperationQueue`: `enqueue` daje operaciji ključ (`newOperationKey`, UUID v4) i korisnika. `watchQueue` pokazuje samo operacije prijavljenog korisnika, i one koje čekaju i odbijene. `send` šalje redom, jednu po jednu, a `acknowledge` uklanja odbijenu operaciju kada je korisnik vidi.
+- `OperationSender`: šalje jednu operaciju sa ključem i vraća ishod: `Delivered`, `RefusedByServer`, `TryLater` ili `SignInRequired` (odluka 7).
+- Operacije bez mreže (`OfflineOperation`) su `AddFavorite`, `RemoveFavorite`, `RateField` i `CancelOwnReservation`. Poslednja nosi stanje koje je uređaj video (odluka 9).
+
+Implementacije u memoriji (`InMemory…` u paketu `blocs`) služe za testove Bloc-ova. Implementacije nad drift-om su u mobilnoj aplikaciji (T75), a `OperationSender` je u `api_client` (T85).
+
+**Odbačeno.** *Proširiti postojeće repozitorijume (`ReservationRepository`) tokovima.* Isti port bi tada služio i backoffice-u, koji radi samo uz mrežu, pa bi svaka implementacija morala da ima tokove koje ne koristi.
