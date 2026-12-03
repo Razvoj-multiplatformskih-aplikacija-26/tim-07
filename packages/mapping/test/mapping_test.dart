@@ -606,6 +606,38 @@ void main() {
     });
   });
 
+  group('ocena terena', () {
+    test('ocena ide u DTO i nazad', () {
+      final review = Review(
+        id: const ReviewId(1),
+        reservationId: const ReservationId(7),
+        reviewerId: const UserId(2),
+        type: ReviewType.field,
+        reviewedFieldId: const FieldId(3),
+        rating: 5,
+        comment: 'Dobro',
+        createdAt: DateTime.utc(2026, 12, 3),
+      );
+      final back = FieldRatingDto.fromJson(wire(review.toFieldRatingDto().toJson())).toDomain(reviewerId: const UserId(2));
+      expect((back.reservationId, back.reviewedFieldId, back.rating, back.comment, back.isFieldReview), (
+        const ReservationId(7),
+        const FieldId(3),
+        5,
+        'Dobro',
+        true,
+      ));
+    });
+
+    test('svaka greška ocene ima svoj kod i vraća se u isto pravilo', () {
+      for (final error in const <FieldRatingError>[InvalidRating(), RatingNotAllowed(), AlreadyRated()]) {
+        final dto = error.toErrorDto();
+        expect(dto.toFieldRatingError().runtimeType, error.runtimeType);
+        expect(failureOf(FieldRatingViolation(error))?.error.code, dto.code);
+      }
+      expect(const ErrorDto(code: ErrorCodes.slotTaken).toFieldRatingError(), isNull);
+    });
+  });
+
   group('izuzeci domena u greške za mrežu', () {
     test('povreda pravila postaje kod tog pravila', () {
       final failure = failureOf(

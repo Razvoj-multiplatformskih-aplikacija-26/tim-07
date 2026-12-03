@@ -112,6 +112,40 @@ final class PostgresTerenzo
     }
   }
 
+  Future<Review> rateField({
+    required ReservationId reservationId,
+    required UserId reviewerId,
+    required int rating,
+    String? comment,
+  }) async {
+    try {
+      return await _database.runTx((tx) async {
+        final store = TerenzoStore(tx);
+        await refreshStatuses(tx);
+        if (!await store.reservationForUpdate(reservationId)) throw EntityNotFound('reservation', reservationId.value);
+        final reservation = (await store.find(reservationId))!;
+        final error = validateFieldRating(
+          reservation: reservation,
+          rating: rating,
+          comment: comment,
+          alreadyRated: await store.fieldRated(reservationId, reviewerId),
+        );
+        if (error != null) throw FieldRatingViolation(error);
+        return store.insertFieldRating(
+          reservationId: reservationId,
+          reviewerId: reviewerId,
+          fieldId: reservation.fieldId,
+          rating: rating,
+          comment: comment,
+          createdAt: now(),
+        );
+      });
+    } on ServerException catch (error) {
+      if (error.code == uniqueViolation) throw const FieldRatingViolation(AlreadyRated());
+      rethrow;
+    }
+  }
+
   Future<Reservation> changeStatus(
     ReservationId id, {
     required ReservationStatus to,

@@ -2,6 +2,7 @@ import 'package:domain/domain.dart';
 import 'package:postgres/postgres.dart';
 
 const exclusionViolation = '23P01';
+const uniqueViolation = '23505';
 const _active = "status IN ('pending', 'confirmed')";
 
 const _fieldColumns = '''
@@ -340,6 +341,59 @@ final class TerenzoStore {
       parameters: parameters,
     );
     return [for (final row in rows) _reservation(row.toColumnMap())];
+  }
+
+  Future<bool> reservationForUpdate(ReservationId id) async {
+    final rows = await _database.execute(
+      Sql.named('SELECT id FROM reservations WHERE id = @id FOR UPDATE'),
+      parameters: {'id': id.value},
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<bool> fieldRated(ReservationId reservationId, UserId reviewerId) async {
+    final rows = await _database.execute(
+      Sql.named(
+        "SELECT 1 FROM reviews WHERE reservation_id = @reservation AND reviewer_id = @reviewer AND type = 'field'",
+      ),
+      parameters: {'reservation': reservationId.value, 'reviewer': reviewerId.value},
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<Review> insertFieldRating({
+    required ReservationId reservationId,
+    required UserId reviewerId,
+    required FieldId fieldId,
+    required int rating,
+    required String? comment,
+    required DateTime createdAt,
+  }) async {
+    final rows = await _database.execute(
+      Sql.named('''
+        INSERT INTO reviews (reservation_id, reviewer_id, type, reviewed_field_id, rating, comment, created_at)
+        VALUES (@reservation, @reviewer, 'field', @field, @rating, @comment, @createdAt)
+        RETURNING id
+      '''),
+      parameters: {
+        'reservation': reservationId.value,
+        'reviewer': reviewerId.value,
+        'field': fieldId.value,
+        'rating': rating,
+        'comment': comment,
+        'createdAt': createdAt,
+      },
+    );
+    return Review(
+      id: ReviewId(rows.single[0]! as int),
+      reservationId: reservationId,
+      reviewerId: reviewerId,
+      type: ReviewType.field,
+      reviewedFieldId: fieldId,
+      rating: rating,
+      comment: comment,
+      createdAt: createdAt,
+    );
   }
 
   Future<Reservation> insertReservation({

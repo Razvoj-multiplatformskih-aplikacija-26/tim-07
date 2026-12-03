@@ -43,6 +43,8 @@ abstract final class ApiPaths {
 
   static String checkInReservation(int id) => '${reservation(id)}/check-in';
 
+  static String reservationRating(int id) => '${reservation(id)}/rating';
+
   // Statistika i nalozi.
   static const stats = '/stats/occupancy';
   static const users = '/users';

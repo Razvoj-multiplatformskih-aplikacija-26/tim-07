@@ -112,11 +112,31 @@ extension BlockedPeriodErrorDtoMapping on ErrorDto {
   };
 }
 
+extension FieldRatingErrorMapping on FieldRatingError {
+  ErrorDto toErrorDto() => switch (this) {
+    InvalidRating() => const ErrorDto(code: ErrorCodes.invalidRating),
+    RatingNotAllowed() => const ErrorDto(code: ErrorCodes.ratingNotAllowed),
+    AlreadyRated() => const ErrorDto(code: ErrorCodes.alreadyRated),
+  };
+
+  ApiFailure toFailure() => ApiFailure(toErrorDto());
+}
+
+extension FieldRatingErrorDtoMapping on ErrorDto {
+  FieldRatingError? toFieldRatingError() => switch (code) {
+    ErrorCodes.invalidRating => const InvalidRating(),
+    ErrorCodes.ratingNotAllowed => const RatingNotAllowed(),
+    ErrorCodes.alreadyRated => const AlreadyRated(),
+    _ => null,
+  };
+}
+
 /// Prevodi izuzetak domena u grešku za mrežu, ili vraća `null` kada izuzetak
 /// nije greška domena (tada je to `internal`, a detalji ostaju u logu servera).
 ApiFailure? failureOf(Object error) => switch (error) {
   ReservationRuleViolation(:final error) => error.toFailure(),
   BlockedPeriodRuleViolation(:final error) => error.toFailure(),
+  FieldRatingViolation(:final error) => error.toFailure(),
   ScheduleRuleViolation(error: final ScheduleConflictsWithReservations conflict) =>
     ApiFailure(conflict.toErrorDto()),
   // Ne otkriva da li zapis postoji kod nekog drugog (odluka 4): isto kao tuđ zapis.

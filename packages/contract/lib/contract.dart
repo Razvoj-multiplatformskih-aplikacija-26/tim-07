@@ -10,6 +10,7 @@ export 'src/field_dto.dart';
 export 'src/json.dart' show ClockTime, dateToJson, instantToJson;
 export 'src/page_dto.dart';
 export 'src/paths.dart';
+export 'src/rating_dto.dart';
 export 'src/reservation_dto.dart';
 export 'src/schedule_dto.dart';
 export 'src/stats_dto.dart';
