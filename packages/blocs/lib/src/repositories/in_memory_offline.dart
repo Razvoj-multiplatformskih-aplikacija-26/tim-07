@@ -131,13 +131,18 @@ final class InMemoryOperationQueue implements OperationQueue {
     required this.currentUser,
     DateTime Function()? clock,
     this.random,
-  }) : _clock = clock ?? DateTime.now;
+    List<QueuedOperation> stored = const [],
+  }) : _clock = clock ?? DateTime.now {
+    _queue.set(List.unmodifiable(stored));
+  }
+
+  List<QueuedOperation> get stored => _all;
 
   final OperationSender sender;
   final UserId? Function() currentUser;
   final DateTime Function() _clock;
   final Random? random;
-  final _queue = _Cell<List<QueuedOperation>>()..value = const [];
+  final _queue = _Cell<List<QueuedOperation>>();
   Future<void>? _sending;
   var _sendAgain = false;
 

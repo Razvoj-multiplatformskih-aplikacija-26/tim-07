@@ -125,6 +125,11 @@ Operacije se šalju jedna po jedna, redom kojim su nastale, i samo operacije pri
   - Odgovor `5xx` se ne pamti, pa sledeći pokušaj ponovo radi posao.
 - Server pamti ključ **7 dana**. Igrač može biti bez mreže i duže od dana (vikend na terenima van grada), a operacija koja je stigla na server, a čiji odgovor nije stigao do telefona, mora i tada da dobije isti odgovor.
 
+**Prekid usred slanja i gašenje.**
+- Ako veza pukne posle upisa na serveru, a pre odgovora, slanje se računa kao `TryLater`. Operacija ostaje u redu sa istim ključem, a server na ponovljen zahtev vraća sačuvan odgovor, pa je efekat samo jedan.
+- `ApiClient.once` čita `Idempotent-Replayed`, a `Delivered.replayed` to prenosi dalje. Kao u primeru Rafstoran, posle ponovljenog odgovora klijent ponovo čita stanje sa servera. To radi `RereadingSender` u paketu `blocs`: omiljeni osvežavaju omiljene, ocena osvežava rezervacije i terene, a otkazivanje osvežava rezervacije. Neuspelo čitanje ne vraća operaciju u red.
+- Red se čuva u lokalnoj bazi (T84), pa posle gašenja `QueueRunner.start` šalje ono što je ostalo, sa istim ključem.
+
 **Odbačeno.** *Ključ koji pravi server.* Klijent bez mreže ne može da ga dobije. *24 sata, kao u primeru.* Recepcija iz primera je bez mreže kratko, a igrač može biti duže.
 
 ## 9. Pravilo sukoba i ista namera
