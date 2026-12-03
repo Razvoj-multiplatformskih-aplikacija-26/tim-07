@@ -41,16 +41,23 @@ final class ApiClient {
   Future<Object?> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
 
-  Future<Object?> post(String path, {Map<String, Object?>? body}) =>
-      _send('POST', path, body: body);
+  Future<Object?> post(
+    String path, {
+    Map<String, Object?>? body,
+    Map<String, String>? headers,
+  }) => _send('POST', path, body: body, headers: headers);
 
-  Future<Object?> put(String path, {Map<String, Object?>? body}) =>
-      _send('PUT', path, body: body);
+  Future<Object?> put(
+    String path, {
+    Map<String, Object?>? body,
+    Map<String, String>? headers,
+  }) => _send('PUT', path, body: body, headers: headers);
 
   Future<Object?> patch(String path, {Map<String, Object?>? body}) =>
       _send('PATCH', path, body: body);
 
-  Future<Object?> delete(String path) => _send('DELETE', path);
+  Future<Object?> delete(String path, {Map<String, String>? headers}) =>
+      _send('DELETE', path, headers: headers);
 
   void close() {
     _http.close();
@@ -70,9 +77,11 @@ final class ApiClient {
     String path, {
     Map<String, String>? query,
     Map<String, Object?>? body,
+    Map<String, String>? headers,
   }) async {
     final request = http.Request(method, _uri(path, query))
-      ..headers['Accept'] = 'application/json';
+      ..headers['Accept'] = 'application/json'
+      ..headers.addAll(headers ?? const {});
 
     final token = await session.read();
     if (token != null) {
