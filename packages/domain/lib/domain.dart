@@ -57,3 +57,8 @@ export 'src/repositories/field_schedule_repository.dart';
 export 'src/repositories/user_repository.dart';
 export 'src/repositories/user_administration_repository.dart';
 export 'src/repositories/statistics_repository.dart';
+
+export 'src/offline/offline_operation.dart';
+export 'src/offline/offline_ports.dart';
+export 'src/offline/operation_key.dart';
+export 'src/offline/synced.dart';
