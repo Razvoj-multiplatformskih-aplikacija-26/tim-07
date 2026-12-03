@@ -522,6 +522,13 @@ void main() {
       expect(ApiPaths.cancelReservation(7), '/reservations/7/cancel');
       expect(ApiHeaders.bearer('t'), 'Bearer t');
     });
+
+    test('ključ operacije ide u zaglavlju Idempotency-Key', () {
+      expect(ApiHeaders.idempotencyKey, 'Idempotency-Key');
+      expect(ApiHeaders.idempotentReplayed, 'Idempotent-Replayed');
+      expect(httpStatusFor(ErrorCodes.idempotencyKeyReused), 422);
+      expect(httpStatusFor(ErrorCodes.idempotencyKeyInUse), 409);
+    });
   });
 
   group('telo zahteva: round-trip i neispravan oblik', () {

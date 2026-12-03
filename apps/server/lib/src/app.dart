@@ -4,6 +4,7 @@ import 'package:relic/relic.dart';
 import 'cors.dart';
 import 'handlers.dart';
 import 'http.dart';
+import 'idempotency.dart';
 import 'sessions.dart';
 
 /// Sastavlja ceo server: spisak ruta (adresa + HTTP metoda → funkcija koja je obrađuje)
@@ -18,8 +19,14 @@ import 'sessions.dart';
 ///
 /// Ko sme šta (uloga, vlasništvo, stanje) NE proverava ovaj fajl nego svaka funkcija
 /// u `handlers.dart`, pozivajući pravila iz `domain/permissions.dart`.
-Handler buildHandler(TerenzoHandlers handlers, SessionHandlers sessions, {required List<String> corsOrigins}) {
+Handler buildHandler(
+  TerenzoHandlers handlers,
+  SessionHandlers sessions, {
+  required IdempotencyKeys idempotency,
+  required List<String> corsOrigins,
+}) {
   final signedIn = sessions.signedIn;
+  final once = idempotency.once;
   final optional = sessions.optionallySignedIn;
   final router = RelicRouter()
     // ---- Provera i prijava ----
@@ -80,15 +87,15 @@ Handler buildHandler(TerenzoHandlers handlers, SessionHandlers sessions, {requir
     // Jedna rezervacija. Tuđa rezervacija vraća 404 (ne 403), da se ne otkrije da postoji.
     ..get('${ApiPaths.reservations}/:id', signedIn(handlers.reservation))
     // Vlasnik potvrđuje rezervaciju na čekanju za svoj teren. Korisnik: 403.
-    ..post('${ApiPaths.reservations}/:id/confirm', signedIn(handlers.confirm))
+    ..post('${ApiPaths.reservations}/:id/confirm', signedIn(once(handlers.confirm)))
     // Vlasnik odbija rezervaciju na čekanju (uz razlog); ona postaje otkazana.
-    ..post('${ApiPaths.reservations}/:id/reject', signedIn(handlers.reject))
+    ..post('${ApiPaths.reservations}/:id/reject', signedIn(once(handlers.reject)))
     // Otkazivanje: korisnik svoju rezervaciju do roka (5 sati pre početka), vlasnik na svom
     // terenu i administrator do početka termina. Posle roka: 422.
-    ..post('${ApiPaths.reservations}/:id/cancel', signedIn(handlers.cancel))
+    ..post('${ApiPaths.reservations}/:id/cancel', signedIn(once(handlers.cancel)))
     // Korisnik potvrđuje dolazak na svoju potvrđenu rezervaciju, u dozvoljenom prozoru
     // (od 24 do 5 sati pre početka).
-    ..post('${ApiPaths.reservations}/:id/check-in', signedIn(handlers.checkIn))
+    ..post('${ApiPaths.reservations}/:id/check-in', signedIn(once(handlers.checkIn)))
     // ---- Statistika i nalozi ----
     // Zauzetost terena za nedelju ili mesec. Vlasnik za svoje terene, administrator za sve.
     ..get(ApiPaths.stats, signedIn(handlers.statistics))

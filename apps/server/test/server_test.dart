@@ -101,7 +101,14 @@ void main() {
     final handlers = TerenzoHandlers(terenzo: PostgresTerenzo(database), notifications: notifications);
     final sessions = SessionHandlers(store: TerenzoStore(database), secret: jwtSecret, ttl: const Duration(hours: 1));
     server = RelicServer(() => IOAdapter.bind(InternetAddress.loopbackIPv4, port: 0));
-    await server.mountAndStart(buildHandler(handlers, sessions, corsOrigins: const ['http://localhost:8081']));
+    await server.mountAndStart(
+      buildHandler(
+        handlers,
+        sessions,
+        idempotency: IdempotencyKeys(database),
+        corsOrigins: const ['http://localhost:8081'],
+      ),
+    );
     base = Uri.parse('http://localhost:${server.port}');
   });
 
@@ -665,6 +672,159 @@ void main() {
       final answer = await http.get(base.replace(path: '/nema'));
 
       expect((answer.statusCode, codeOf(answer)), (404, ErrorCodes.notFound));
+    });
+  });
+
+  group('isti zahtev tačno jednom (Idempotency-Key)', () {
+    Map<String, String> keyed(String token, String key) => {...as(token), ApiHeaders.idempotencyKey: key};
+
+    Future<int> keysNamed(String key) async =>
+        (await database.execute(
+              Sql.named('SELECT count(*) FROM idempotency_keys WHERE key = @key'),
+              parameters: {'key': key},
+            )).single[0]!
+            as int;
+
+    test('a repeated request with the same key gets the first answer and makes no second change', () async {
+      final user = await logIn('test6@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(25, 10), day(25, 11)));
+      final key = 'cancel-${created.id}';
+      final path = base.replace(path: ApiPaths.cancelReservation(created.id));
+
+      final first = await http.post(path, headers: keyed(user, key));
+      final repeated = await http.post(path, headers: keyed(user, key));
+      final withoutKey = await http.post(path, headers: as(user));
+
+      expect([first.statusCode, repeated.statusCode, withoutKey.statusCode], [200, 200, 409]);
+      expect(repeated.body, first.body);
+      expect(repeated.headers['idempotent-replayed'], 'true');
+      expect(first.headers['idempotent-replayed'], isNull);
+      expect(await keysNamed(key), 1);
+    });
+
+    test('a repeated confirmation gets the first answer even after the user cancelled in between', () async {
+      final user = await logIn('test7@terenzo.rs');
+      final owner = await logIn('vlasnik1@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(25, 12), day(25, 13)));
+      final confirm = base.replace(path: ApiPaths.confirmReservation(created.id));
+      final key = 'confirm-${created.id}';
+
+      final first = await http.post(confirm, headers: keyed(owner, key));
+      await act(user, ApiPaths.cancelReservation(created.id));
+      final repeated = await http.post(confirm, headers: keyed(owner, key));
+      final withoutKey = await http.post(confirm, headers: as(owner));
+
+      expect([first.statusCode, repeated.statusCode, withoutKey.statusCode], [200, 200, 409]);
+      expect(reservationOf(repeated).status, ReservationStatusCodes.confirmed);
+      expect(codeOf(withoutKey), ErrorCodes.invalidStatusTransition);
+    });
+
+    test(
+      'one key is one request: another request is refused, a running one waits, an abandoned one runs again',
+      () async {
+        final user = await logIn('test8@terenzo.rs');
+        final owner = await logIn('vlasnik1@terenzo.rs');
+        final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(25, 14), day(25, 15)));
+        final key = 'key-${created.id}';
+        final headers = keyed(owner, key);
+        final confirm = base.replace(path: ApiPaths.confirmReservation(created.id));
+
+        final first = await http.post(confirm, headers: headers);
+        final other = await http.post(
+          base.replace(path: ApiPaths.rejectReservation(created.id)),
+          headers: headers,
+          body: jsonEncode({'reason': 'Turnir'}),
+        );
+        await database.execute(
+          Sql.named('UPDATE idempotency_keys SET status = NULL, body = NULL WHERE key = @key'),
+          parameters: {'key': key},
+        );
+        final running = await http.post(confirm, headers: headers);
+        await database.execute(
+          Sql.named("UPDATE idempotency_keys SET created_at = now() - interval '2 minutes' WHERE key = @key"),
+          parameters: {'key': key},
+        );
+        final abandoned = await http.post(confirm, headers: headers);
+
+        expect([first, other, running, abandoned].map((answer) => answer.statusCode), [200, 422, 409, 409]);
+        expect(
+          [codeOf(other), codeOf(running), codeOf(abandoned)],
+          [ErrorCodes.idempotencyKeyReused, ErrorCodes.idempotencyKeyInUse, ErrorCodes.invalidStatusTransition],
+        );
+      },
+    );
+
+    test('two copies of one request sent at once make one change', () async {
+      final user = await logIn('test9@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(26, 10), day(26, 11)));
+      final path = base.replace(path: ApiPaths.cancelReservation(created.id));
+      final headers = keyed(user, 'twice-${created.id}');
+
+      final answers = await Future.wait([http.post(path, headers: headers), http.post(path, headers: headers)]);
+
+      expect(answers.where((answer) => answer.statusCode == 200), isNotEmpty);
+      for (final refused in answers.where((answer) => answer.statusCode != 200)) {
+        expect((refused.statusCode, codeOf(refused)), (409, ErrorCodes.idempotencyKeyInUse));
+      }
+    });
+
+    test('a refusal is remembered too, so the queue gets the same answer again', () async {
+      final user = await logIn('test10@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(26, 12), day(26, 13)));
+      final path = base.replace(path: ApiPaths.confirmReservation(created.id));
+      final headers = keyed(user, 'refused-${created.id}');
+
+      final first = await http.post(path, headers: headers);
+      final repeated = await http.post(path, headers: headers);
+
+      expect([first.statusCode, repeated.statusCode], [403, 403]);
+      expect(repeated.headers['idempotent-replayed'], 'true');
+    });
+
+    test('the same key from two accounts is two different requests', () async {
+      final first = await logIn('test6@terenzo.rs');
+      final second = await logIn('test7@terenzo.rs');
+      final arena = await fieldId('Arena Fudbal');
+      final mine = reservationOf(await reserve(first, arena, day(27, 10), day(27, 11)));
+      final theirs = reservationOf(await reserve(second, arena, day(27, 12), day(27, 13)));
+
+      final answers = [
+        await http.post(base.replace(path: ApiPaths.cancelReservation(mine.id)), headers: keyed(first, 'shared')),
+        await http.post(base.replace(path: ApiPaths.cancelReservation(theirs.id)), headers: keyed(second, 'shared')),
+      ];
+
+      expect(answers.map((answer) => answer.statusCode), [200, 200]);
+      expect(answers.map((answer) => reservationOf(answer).id), [mine.id, theirs.id]);
+    });
+
+    test('keys older than seven days are forgotten', () async {
+      final user = await logIn('test6@terenzo.rs');
+      final userId = (await database.execute("SELECT id FROM users WHERE email = 'test6@terenzo.rs'")).single[0];
+      await database.execute(
+        Sql.named('''
+          INSERT INTO idempotency_keys (user_id, key, fingerprint, status, body, created_at)
+          VALUES (@user, 'old', 'x', 200, '{}', now() - interval '8 days')
+        '''),
+        parameters: {'user': userId},
+      );
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(27, 15), day(27, 16)));
+
+      await http.post(base.replace(path: ApiPaths.cancelReservation(created.id)), headers: keyed(user, 'new'));
+
+      expect(await keysNamed('old'), 0);
+    });
+
+    test('a key that is empty or too long is refused before anything changes', () async {
+      final user = await logIn('test8@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(27, 17), day(27, 18)));
+      final path = base.replace(path: ApiPaths.cancelReservation(created.id));
+
+      final empty = await http.post(path, headers: keyed(user, ''));
+      final long = await http.post(path, headers: keyed(user, 'k' * 256));
+      final seen = await http.get(base.replace(path: ApiPaths.reservation(created.id)), headers: as(user));
+
+      expect([empty.statusCode, long.statusCode], [400, 400]);
+      expect(reservationOf(seen).status, isNot(ReservationStatusCodes.cancelled));
     });
   });
 }

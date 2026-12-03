@@ -79,6 +79,8 @@ abstract final class ApiPaging {
 
 abstract final class ApiHeaders {
   static const authorization = 'authorization';
+  static const idempotencyKey = 'Idempotency-Key';
+  static const idempotentReplayed = 'Idempotent-Replayed';
 
   static String bearer(String token) => 'Bearer $token';
 }

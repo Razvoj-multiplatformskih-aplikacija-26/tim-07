@@ -24,7 +24,7 @@ Middleware allowOrigins(List<String> origins) =>
 void _allow(MutableHeaders headers, String origin) {
   headers['Access-Control-Allow-Origin'] = [origin];
   headers['Access-Control-Allow-Methods'] = ['GET, POST, PUT, PATCH, DELETE, OPTIONS'];
-  headers['Access-Control-Allow-Headers'] = ['Content-Type, Authorization'];
+  headers['Access-Control-Allow-Headers'] = ['Content-Type, Authorization, Idempotency-Key'];
   _vary(headers);
 }
 
