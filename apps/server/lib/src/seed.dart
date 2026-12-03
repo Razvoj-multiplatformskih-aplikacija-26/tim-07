@@ -124,7 +124,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
     final today = DateTime(now.year, now.month, now.day);
     DateTime at(int dayOffset, int hour) => DateTime(today.year, today.month, today.day + dayOffset, hour);
 
-    Future<void> reservation(
+    Future<Reservation> reservation(
       SportsField field,
       UserId user,
       int dayOffset,
@@ -136,7 +136,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
     }) async {
       final start = at(dayOffset, hour);
       final end = start.add(Duration(hours: hours));
-      await store.insertReservation(
+      return store.insertReservation(
         fieldId: field.id,
         userId: user,
         startTime: start,
@@ -150,8 +150,18 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
     }
 
     await reservation(arena, ana, -6, 18, hours: 2, status: ReservationStatus.completed, checkedIn: true);
-    await reservation(tennis, marko, -4, 10, status: ReservationStatus.completed, checkedIn: true);
+    final rated = await reservation(tennis, marko, -4, 10, status: ReservationStatus.completed, checkedIn: true);
+    await store.insertFieldRating(
+      reservationId: rated.id,
+      reviewerId: marko,
+      fieldId: tennis.id,
+      rating: 5,
+      comment: 'Odlična šljaka i ljubazno osoblje.',
+      createdAt: at(-4, 12),
+    );
     await reservation(basket, jelena, -2, 19, status: ReservationStatus.completed, checkedIn: true);
+    await reservation(basket, ana, -1, 18, status: ReservationStatus.completed, checkedIn: true);
+    await reservation(tennis, marko, -1, 11, status: ReservationStatus.completed, checkedIn: true);
     await reservation(arena, marko, -3, 20, status: ReservationStatus.cancelled, reason: 'Otkazao korisnik');
     await reservation(tennis, ana, 2, 9, status: ReservationStatus.cancelled, reason: 'Teren je rezervisan za turnir');
     await reservation(arena, ana, 2, 18, status: ReservationStatus.pending);
@@ -160,6 +170,8 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
     await reservation(basket, ana, 3, 20, status: ReservationStatus.confirmed);
     await reservation(tennis, marko, 5, 18, status: ReservationStatus.confirmed);
     await reservation(arena, jelena, 6, 21, status: ReservationStatus.confirmed);
+    await reservation(arena, ana, 4, 17, status: ReservationStatus.pending);
+    await reservation(tennis, marko, 3, 16, status: ReservationStatus.pending);
 
     await store.insertBlockedPeriod(
       BlockedPeriod(fieldId: arena.id, startTime: at(7, 8), endTime: at(7, 12), reason: 'Održavanje terena'),
