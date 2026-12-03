@@ -35,6 +35,8 @@ abstract final class ErrorCodes {
   static const scheduleConflictsWithReservations =
       'schedule_conflicts_with_reservations';
 
+  static const idempotencyKeyInUse = 'idempotency_key_in_use';
+
   // 422 (pravila iz domena)
   static const invalidBlockRange = 'invalid_block_range';
   static const blockInPast = 'block_in_past';
@@ -46,6 +48,7 @@ abstract final class ErrorCodes {
   static const cancellationDeadlineExpired = 'cancellation_deadline_expired';
   static const checkInNotAllowed = 'check_in_not_allowed';
   static const invalidDuration = 'invalid_duration';
+  static const idempotencyKeyReused = 'idempotency_key_reused';
 
   // 500
   static const internal = 'internal';
@@ -76,6 +79,8 @@ abstract final class ErrorCodes {
     cancellationDeadlineExpired,
     checkInNotAllowed,
     invalidDuration,
+    idempotencyKeyInUse,
+    idempotencyKeyReused,
     internal,
   ];
 }
@@ -96,7 +101,8 @@ int httpStatusFor(String code) => switch (code) {
   ErrorCodes.invalidStatusTransition ||
   ErrorCodes.invalidApprovalTransition ||
   ErrorCodes.blockOverlapsReservation ||
-  ErrorCodes.scheduleConflictsWithReservations => 409,
+  ErrorCodes.scheduleConflictsWithReservations ||
+  ErrorCodes.idempotencyKeyInUse => 409,
   ErrorCodes.invalidBlockRange ||
   ErrorCodes.blockInPast ||
   ErrorCodes.invalidTimeRange ||
@@ -106,7 +112,8 @@ int httpStatusFor(String code) => switch (code) {
   ErrorCodes.fieldUnavailable ||
   ErrorCodes.cancellationDeadlineExpired ||
   ErrorCodes.checkInNotAllowed ||
-  ErrorCodes.invalidDuration => 422,
+  ErrorCodes.invalidDuration ||
+  ErrorCodes.idempotencyKeyReused => 422,
   _ => 500,
 };
 

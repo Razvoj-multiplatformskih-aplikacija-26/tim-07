@@ -16,7 +16,9 @@ Future<void> main() async {
   );
   final sessions = SessionHandlers(store: TerenzoStore(database), secret: config.jwtSecret, ttl: config.sessionTtl);
   final server = RelicServer(() => IOAdapter.bind(InternetAddress(config.host), port: config.port));
-  await server.mountAndStart(buildHandler(handlers, sessions, corsOrigins: config.corsOrigins));
+  await server.mountAndStart(
+    buildHandler(handlers, sessions, idempotency: IdempotencyKeys(database), corsOrigins: config.corsOrigins),
+  );
   stdout.writeln('Terenzo server on http://${config.host}:${config.port}');
   await _stopSignal();
   await server.close();
