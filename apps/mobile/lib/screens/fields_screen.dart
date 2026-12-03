@@ -121,6 +121,22 @@ class _FieldsScreenState extends State<FieldsScreen> {
             ],
           ),
         ),
+        if (state.locationNotice case final notice?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: [
+                const Icon(Icons.location_off, size: 18),
+                const SizedBox(width: 8),
+                Expanded(child: Text(locationNoticeLabel(notice))),
+                if (notice == LocationNotice.denied)
+                  TextButton(
+                    onPressed: () => bloc.add(const FieldsLocationRetried()),
+                    child: const Text('Dozvoli'),
+                  ),
+              ],
+            ),
+          ),
         SizedBox(
           height: 56,
           child: ListView(
@@ -172,10 +188,13 @@ class _FieldsScreenState extends State<FieldsScreen> {
                     itemCount: state.visible.length,
                     itemBuilder: (context, index) {
                       final field = state.visible[index];
+                      final km = state.kmTo(field);
 
                       return FieldCard(
                         name: field.name,
-                        location: field.address,
+                        location: km == null
+                            ? field.address
+                            : '${field.address} · ${distanceLabel(km)}',
                         sport: field.sport,
                         pricePerHour: field.pricePerHour,
                         onTap: () => context.push('/fields/${field.id.value}'),

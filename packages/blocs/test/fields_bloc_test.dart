@@ -78,6 +78,7 @@ final class _ControlledRepository implements SportsFieldRepository {
     required SportType sport,
     required String address,
     required String city,
+    GeoPoint? location,
     required int pricePerHour,
     required String contactPhone,
     List<String> imageUrls = const [],
@@ -89,6 +90,7 @@ final class _ControlledRepository implements SportsFieldRepository {
     sport: sport,
     address: address,
     city: city,
+    location: location,
     pricePerHour: pricePerHour,
     contactPhone: contactPhone,
     imageUrls: imageUrls,
@@ -120,6 +122,19 @@ final class _ControlledRepository implements SportsFieldRepository {
 List<String> names(Iterable<SportsField> fields) => [
   for (final f in fields) f.name,
 ];
+
+final class _Location implements LocationSource {
+  LocationReading reading;
+  int calls = 0;
+
+  _Location(this.reading);
+
+  @override
+  Future<LocationReading> current() async {
+    calls++;
+    return reading;
+  }
+}
 
 void main() {
   late FakeSportsFieldRepository store;
@@ -810,6 +825,78 @@ void main() {
     test('tereni jednog vlasnika', () async {
       expect(await store.getFieldsByOwner(const UserId(100)), hasLength(5));
       expect(await store.getFieldsByOwner(const UserId(7)), isEmpty);
+    });
+  });
+
+  group('najbliži tereni (port za lokaciju)', () {
+    const here = GeoPoint(44.8125, 20.4612);
+    final near = arena.copyWith(location: const GeoPoint(44.81, 20.46));
+    final far = basket.copyWith(location: const GeoPoint(45.2671, 19.8335));
+
+    Future<FieldsBloc> withLocation(LocationSource location) async {
+      final bloc = FieldsBloc(
+        repository: FakeSportsFieldRepository(fields: [far, tennis, near]),
+        location: location,
+      )..add(const FieldsRequested());
+      await bloc.stream.firstWhere((s) => s is FieldsLoaded);
+      return bloc;
+    }
+
+    test('sa lokacijom tereni idu od najbližeg, bez koordinata na kraju', () async {
+      final bloc = await withLocation(_Location(const LocationFound(here)));
+
+      bloc.add(const FieldsSortChanged(FieldSort.distance));
+      final state = await bloc.stream.firstWhere((s) => s.origin != null) as FieldsLoaded;
+
+      expect(state.visible.map((f) => f.name), [near.name, far.name, tennis.name]);
+      expect(state.kmTo(far), closeTo(70, 2));
+      expect(state.kmTo(tennis), isNull);
+      expect(state.locationNotice, isNull);
+      await bloc.close();
+    });
+
+    test('odbijena dozvola: redosled ostaje, korisnik dobija poruku i može ponovo', () async {
+      final location = _Location(const LocationDenied());
+      final bloc = await withLocation(location);
+
+      bloc.add(const FieldsSortChanged(FieldSort.distance));
+      final denied = await bloc.stream.firstWhere((s) => s.locationNotice != null) as FieldsLoaded;
+
+      expect(denied.locationNotice, LocationNotice.denied);
+      expect(denied.filters.sort, FieldSort.none);
+      expect(denied.visible.map((f) => f.name), [far.name, tennis.name, near.name]);
+
+      location.reading = const LocationFound(here);
+      bloc.add(const FieldsLocationRetried());
+      final allowed = await bloc.stream.firstWhere((s) => s.origin != null) as FieldsLoaded;
+
+      expect(allowed.locationNotice, isNull);
+      expect(allowed.visible.first.name, near.name);
+      expect(location.calls, 2);
+      await bloc.close();
+    });
+
+    test('platforma bez lokacije: poruka, a katalog radi kao i pre', () async {
+      final bloc = await withLocation(const NoLocationSource());
+
+      bloc.add(const FieldsSortChanged(FieldSort.distance));
+      final state = await bloc.stream.firstWhere((s) => s.locationNotice != null);
+
+      expect(state.locationNotice, LocationNotice.unavailable);
+      expect(state.fields, hasLength(3));
+      await bloc.close();
+    });
+
+    test('drugi redosled skida poruku o lokaciji', () async {
+      final bloc = await withLocation(const NoLocationSource());
+      bloc.add(const FieldsSortChanged(FieldSort.distance));
+      await bloc.stream.firstWhere((s) => s.locationNotice != null);
+
+      bloc.add(const FieldsSortChanged(FieldSort.priceAscending));
+      final state = await bloc.stream.firstWhere((s) => s.filters.sort == FieldSort.priceAscending);
+
+      expect(state.locationNotice, isNull);
+      await bloc.close();
     });
   });
 }

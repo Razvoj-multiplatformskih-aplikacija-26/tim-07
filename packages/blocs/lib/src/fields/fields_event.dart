@@ -35,6 +35,10 @@ final class FieldsSportSelected extends FieldsEvent {
   List<Object?> get props => [sport];
 }
 
+final class FieldsLocationRetried extends FieldsEvent {
+  const FieldsLocationRetried();
+}
+
 final class FieldsSortChanged extends FieldsEvent {
   final FieldSort sort;
 

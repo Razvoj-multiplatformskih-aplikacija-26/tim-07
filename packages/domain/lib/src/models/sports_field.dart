@@ -1,6 +1,7 @@
 
 import '../enums.dart';
 import '../ids.dart';
+import '../location/geo_point.dart';
 
 /// Sportski teren koji vlasnik izdaje preko Terenza.
 final class SportsField {
@@ -13,6 +14,8 @@ final class SportsField {
 
   final String address;
   final String city;
+
+  final GeoPoint? location;
 
   /// Cena jednog sata korišćenja u dinarima.
   final int pricePerHour;
@@ -41,6 +44,7 @@ final class SportsField {
     required this.sport,
     required this.address,
     required this.city,
+    this.location,
     required this.pricePerHour,
     required this.contactPhone,
     List<String> imageUrls = const [],
@@ -57,6 +61,7 @@ final class SportsField {
     SportType? sport,
     String? address,
     String? city,
+    GeoPoint? location,
     int? pricePerHour,
     String? contactPhone,
     List<String>? imageUrls,
@@ -73,6 +78,7 @@ final class SportsField {
       sport: sport ?? this.sport,
       address: address ?? this.address,
       city: city ?? this.city,
+      location: location ?? this.location,
       pricePerHour: pricePerHour ?? this.pricePerHour,
       contactPhone: contactPhone ?? this.contactPhone,
       imageUrls: imageUrls ?? this.imageUrls,

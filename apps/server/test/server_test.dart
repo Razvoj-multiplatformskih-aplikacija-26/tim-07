@@ -675,6 +675,50 @@ void main() {
     });
   });
 
+  group('koordinate terena', () {
+    Map<String, Object?> newField(Map<String, Object?> extra) => {
+      ...SaveFieldRequestDto(
+        name: 'Teren sa lokacijom',
+        description: 'Opis',
+        sport: 'football',
+        address: 'Knez Mihailova 1',
+        city: 'Beograd',
+        pricePerHour: 2000,
+        contactPhone: '0601234567',
+        confirmationMode: 'manual',
+      ).toJson(),
+      ...extra,
+    };
+
+    test('seed fields carry coordinates in the catalog', () async {
+      final answer = await http.get(base.replace(path: ApiPaths.fields, queryParameters: {ApiQuery.limit: '100'}));
+      final arena = PageDto.fromJson(jsonDecode(answer.body) as Map<String, Object?>, FieldDto.fromJson)
+          .items
+          .singleWhere((f) => f.name == 'Arena Fudbal');
+
+      expect((arena.latitude, arena.longitude), (44.8031, 20.4789));
+    });
+
+    test('an owner saves coordinates, and a half or out of range pair is refused', () async {
+      final owner = await logIn('vlasnik1@terenzo.rs');
+      final path = base.replace(path: ApiPaths.fields);
+
+      final created = await http.post(path, headers: as(owner), body: jsonEncode(newField({'latitude': 44.8176, 'longitude': 20.4569})));
+      final half = await http.post(path, headers: as(owner), body: jsonEncode(newField({'latitude': 44.8})));
+      final outside = await http.post(path, headers: as(owner), body: jsonEncode(newField({'latitude': 120, 'longitude': 20})));
+
+      final dto = FieldDto.fromJson(jsonDecode(created.body) as Map<String, Object?>);
+      expect(created.statusCode, 201);
+      expect((dto.latitude, dto.longitude), (44.8176, 20.4569));
+      expect((half.statusCode, codeOf(half)), (400, ErrorCodes.badRequest));
+      expect((outside.statusCode, codeOf(outside)), (400, ErrorCodes.badRequest));
+      expect(
+        ErrorDto.fromJson(jsonDecode(outside.body) as Map<String, Object?>).details[ErrorDetailKeys.fields],
+        ['invalidLocation'],
+      );
+    });
+  });
+
   group('isti zahtev tačno jednom (Idempotency-Key)', () {
     Map<String, String> keyed(String token, String key) => {...as(token), ApiHeaders.idempotencyKey: key};
 

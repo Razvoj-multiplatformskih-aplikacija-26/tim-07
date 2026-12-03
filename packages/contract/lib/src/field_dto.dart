@@ -11,6 +11,8 @@ final class FieldDto {
   final String sport;
   final String address;
   final String city;
+  final double? latitude;
+  final double? longitude;
 
   /// Cena jednog sata u dinarima.
   final int pricePerHour;
@@ -33,6 +35,8 @@ final class FieldDto {
     required this.sport,
     required this.address,
     required this.city,
+    this.latitude,
+    this.longitude,
     required this.pricePerHour,
     required this.contactPhone,
     List<String> imageUrls = const [],
@@ -50,6 +54,8 @@ final class FieldDto {
     'sport': sport,
     'address': address,
     'city': city,
+    'latitude': ?latitude,
+    'longitude': ?longitude,
     'pricePerHour': pricePerHour,
     'contactPhone': contactPhone,
     'imageUrls': imageUrls,
@@ -67,6 +73,8 @@ final class FieldDto {
     sport: jsonString(json, 'sport'),
     address: jsonString(json, 'address'),
     city: jsonString(json, 'city'),
+    latitude: jsonOptionalDouble(json, 'latitude'),
+    longitude: jsonOptionalDouble(json, 'longitude'),
     pricePerHour: jsonInt(json, 'pricePerHour'),
     contactPhone: jsonString(json, 'contactPhone'),
     imageUrls: json['imageUrls'] == null
@@ -88,6 +96,8 @@ final class SaveFieldRequestDto {
   final String sport;
   final String address;
   final String city;
+  final double? latitude;
+  final double? longitude;
   final int pricePerHour;
   final String contactPhone;
   final List<String> imageUrls;
@@ -100,6 +110,8 @@ final class SaveFieldRequestDto {
     required this.sport,
     required this.address,
     required this.city,
+    this.latitude,
+    this.longitude,
     required this.pricePerHour,
     required this.contactPhone,
     List<String> imageUrls = const [],
@@ -113,6 +125,8 @@ final class SaveFieldRequestDto {
     'sport': sport,
     'address': address,
     'city': city,
+    'latitude': ?latitude,
+    'longitude': ?longitude,
     'pricePerHour': pricePerHour,
     'contactPhone': contactPhone,
     'imageUrls': imageUrls,
@@ -127,6 +141,8 @@ final class SaveFieldRequestDto {
         sport: jsonString(json, 'sport'),
         address: jsonString(json, 'address'),
         city: jsonString(json, 'city'),
+        latitude: jsonOptionalDouble(json, 'latitude'),
+        longitude: jsonOptionalDouble(json, 'longitude'),
         pricePerHour: jsonInt(json, 'pricePerHour'),
         contactPhone: jsonString(json, 'contactPhone'),
         imageUrls: json['imageUrls'] == null

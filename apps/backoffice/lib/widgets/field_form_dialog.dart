@@ -11,6 +11,7 @@ String fieldDataErrorLabel(FieldDataError error) => switch (error) {
   FieldDataError.emptyCity => 'Unesite grad.',
   FieldDataError.invalidPrice => 'Cena mora biti od 0 do $maxPricePerHour din.',
   FieldDataError.invalidPhone => 'Unesite ispravan broj telefona.',
+  FieldDataError.invalidLocation => 'Koordinate terena nisu ispravne.',
 };
 
 Future<FieldDraft?> showFieldFormDialog(BuildContext context, {SportsField? field}) =>

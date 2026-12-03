@@ -16,6 +16,9 @@ export 'src/models/field_schedule.dart';
 export 'src/models/review.dart';
 export 'src/models/occupancy.dart';
 export 'src/models/availability.dart';
+export 'src/location/geo_point.dart';
+export 'src/location/location_port.dart';
+export 'src/location/nearest_fields.dart';
 
 // T06 — Statusi i automatski životni ciklus.
 export 'src/rules/reservation_transitions.dart';

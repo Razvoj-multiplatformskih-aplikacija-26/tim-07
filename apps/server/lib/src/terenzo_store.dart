@@ -6,7 +6,7 @@ const uniqueViolation = '23505';
 const _active = "status IN ('pending', 'confirmed')";
 
 const _fieldColumns = '''
-  f.id, f.owner_id, f.name, f.description, f.sport, f.address, f.city, f.price_per_hour,
+  f.id, f.owner_id, f.name, f.description, f.sport, f.address, f.city, f.latitude, f.longitude, f.price_per_hour,
   f.contact_phone, f.confirmation_mode, f.is_active, f.approval_status, f.rejection_reason,
   coalesce((SELECT array_agg(i.url ORDER BY i.position) FROM field_images i WHERE i.field_id = f.id), '{}') AS image_urls
 ''';
@@ -129,6 +129,7 @@ final class TerenzoStore {
     required SportType sport,
     required String address,
     required String city,
+    GeoPoint? location,
     required int pricePerHour,
     required String contactPhone,
     required ConfirmationMode confirmationMode,
@@ -138,9 +139,9 @@ final class TerenzoStore {
     final rows = await _database.execute(
       Sql.named('''
         INSERT INTO sports_fields
-          (owner_id, name, description, sport, address, city, price_per_hour, contact_phone, confirmation_mode,
+          (owner_id, name, description, sport, address, city, latitude, longitude, price_per_hour, contact_phone, confirmation_mode,
            is_active, approval_status)
-        VALUES (@owner, @name, @description, @sport, @address, @city, @price, @phone, @mode, @active, @approval)
+        VALUES (@owner, @name, @description, @sport, @address, @city, @latitude:float8, @longitude:float8, @price, @phone, @mode, @active, @approval)
         RETURNING id
       '''),
       parameters: {
@@ -150,6 +151,8 @@ final class TerenzoStore {
         'sport': sport.name,
         'address': address,
         'city': city,
+        'latitude': location?.latitude,
+        'longitude': location?.longitude,
         'price': pricePerHour,
         'phone': contactPhone,
         'mode': confirmationMode.name,
@@ -164,7 +167,7 @@ final class TerenzoStore {
     await _database.execute(
       Sql.named('''
         UPDATE sports_fields SET name = @name, description = @description, sport = @sport, address = @address,
-          city = @city, price_per_hour = @price, contact_phone = @phone, confirmation_mode = @mode,
+          city = @city, latitude = @latitude:float8, longitude = @longitude:float8, price_per_hour = @price, contact_phone = @phone, confirmation_mode = @mode,
           is_active = @active, approval_status = @approval
         WHERE id = @id
       '''),
@@ -175,6 +178,8 @@ final class TerenzoStore {
         'sport': field.sport.name,
         'address': field.address,
         'city': field.city,
+        'latitude': field.location?.latitude,
+        'longitude': field.location?.longitude,
         'price': field.pricePerHour,
         'phone': field.contactPhone,
         'mode': field.confirmationMode.name,
@@ -504,6 +509,9 @@ SportsField _field(Map<String, Object?> row) => SportsField(
   sport: SportType.values.byName(row['sport']! as String),
   address: row['address']! as String,
   city: row['city']! as String,
+  location: row['latitude'] == null
+      ? null
+      : GeoPoint(row['latitude']! as double, row['longitude']! as double),
   pricePerHour: row['price_per_hour']! as int,
   contactPhone: row['contact_phone']! as String,
   imageUrls: [for (final url in row['image_urls']! as List<Object?>) url! as String],

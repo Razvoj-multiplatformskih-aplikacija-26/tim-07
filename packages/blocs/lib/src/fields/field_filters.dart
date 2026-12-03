@@ -7,6 +7,7 @@ enum FieldSort {
   none,
   priceAscending,
   priceDescending,
+  distance,
 }
 
 /// Šta je korisnik zadao u katalogu: pretraga, sport i redosled.
@@ -47,8 +48,9 @@ final class FieldFilters extends Equatable {
 /// stabilno: terene iste cene ostavlja redom kojim su stigli.
 List<SportsField> applyFieldFilters(
   Iterable<SportsField> fields,
-  FieldFilters filters,
-) {
+  FieldFilters filters, {
+  GeoPoint? origin,
+}) {
   final query = filters.query.trim().toLowerCase();
 
   final matching = [
@@ -65,6 +67,10 @@ List<SportsField> applyFieldFilters(
   switch (filters.sort) {
     case FieldSort.none:
       break;
+    case FieldSort.distance:
+      if (origin != null) {
+        return [for (final entry in byDistance(matching, origin)) entry.field];
+      }
     case FieldSort.priceAscending:
       indexed.sort((a, b) {
         final price = byPrice(a.$2.pricePerHour, b.$2.pricePerHour);

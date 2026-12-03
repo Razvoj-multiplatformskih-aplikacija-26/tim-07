@@ -40,6 +40,8 @@ class MyApp extends StatefulWidget {
   /// Adresa na kojoj aplikacija počinje (za testove i duboke linkove).
   final String initialLocation;
 
+  final LocationSource locationSource;
+
   const MyApp({
     super.key,
     required this.repository,
@@ -48,6 +50,7 @@ class MyApp extends StatefulWidget {
     required this.availabilityRepository,
     required this.authRepository,
     this.initialLocation = '/',
+    this.locationSource = const NoLocationSource(),
   });
 
   @override
@@ -69,6 +72,7 @@ class _MyAppState extends State<MyApp> {
   // Katalog je javan, pa se učitava čim se aplikacija pokrene.
   late final FieldsBloc _fields = FieldsBloc(
     repository: widget.fieldRepository,
+    location: widget.locationSource,
   )..add(const FieldsRequested());
 
   late final AuthRefresh _refresh = AuthRefresh(_auth.stream);
