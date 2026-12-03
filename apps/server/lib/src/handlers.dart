@@ -272,6 +272,21 @@ final class TerenzoHandlers {
     return json(200, cancelled.toDto().toJson());
   }
 
+  Future<Response> rateField(Request request) async {
+    final actor = actorOf(request);
+    final (reservation, _) = await _visibleReservation(request, actor);
+    if (!canRateField(actor, reservation)) throw const Refused.forbidden();
+    final object = await readObject(request);
+    final body = parseBody(() => RateFieldRequestDto.fromJson(object));
+    final rated = await terenzo.rateField(
+      reservationId: reservation.id,
+      reviewerId: actor.id,
+      rating: body.rating,
+      comment: body.comment,
+    );
+    return json(201, rated.toFieldRatingDto().toJson());
+  }
+
   Future<Response> checkIn(Request request) async {
     final actor = actorOf(request);
     final (reservation, field) = await _visibleReservation(request, actor);

@@ -7,6 +7,7 @@ export 'src/availability_mapping.dart';
 export 'src/codes_mapping.dart';
 export 'src/error_mapping.dart';
 export 'src/field_mapping.dart';
+export 'src/rating_mapping.dart';
 export 'src/reservation_mapping.dart';
 export 'src/stats_mapping.dart';
 export 'src/user_mapping.dart';

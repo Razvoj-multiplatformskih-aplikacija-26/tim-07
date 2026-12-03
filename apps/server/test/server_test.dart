@@ -827,4 +827,123 @@ void main() {
       expect(reservationOf(seen).status, isNot(ReservationStatusCodes.cancelled));
     });
   });
+
+  group('ocena terena posle završene rezervacije', () {
+    Future<int> playedBy(String email, int daysAgo, {String status = 'completed'}) async {
+      final start = day(-daysAgo, 10);
+      final rows = await database.execute(
+        Sql.named('''
+          INSERT INTO reservations (field_id, user_id, start_time, end_time, total_price, status)
+          SELECT f.id, u.id, @start, @end, 3000, @status
+          FROM sports_fields f, users u WHERE f.name = 'Arena Fudbal' AND u.email = @email
+          RETURNING id
+        '''),
+        parameters: {
+          'start': start.toUtc(),
+          'end': start.add(const Duration(hours: 1)).toUtc(),
+          'status': status,
+          'email': email,
+        },
+      );
+      return rows.single[0]! as int;
+    }
+
+    Future<http.Response> rate(String token, int reservation, Object? body, {String? key}) => http.post(
+      base.replace(path: ApiPaths.reservationRating(reservation)),
+      headers: {...as(token), ApiHeaders.idempotencyKey: ?key},
+      body: jsonEncode(body),
+    );
+
+    Future<int> ratingsOf(int reservation) async =>
+        (await database.execute(
+              Sql.named('SELECT count(*) FROM reviews WHERE reservation_id = @id'),
+              parameters: {'id': reservation},
+            )).single[0]!
+            as int;
+
+    test('a user rates a field once after a finished reservation; a second rating is refused', () async {
+      final token = await logIn('test4@terenzo.rs');
+      final played = await playedBy('test4@terenzo.rs', 2);
+
+      final first = await rate(token, played, const RateFieldRequestDto(rating: 5, comment: 'Odlična trava').toJson());
+      final second = await rate(token, played, const RateFieldRequestDto(rating: 1).toJson());
+
+      expect(first.statusCode, 201);
+      final rating = FieldRatingDto.fromJson(jsonDecode(first.body) as Map<String, Object?>);
+      expect((rating.reservationId, rating.fieldId, rating.rating, rating.comment), (
+        played,
+        await fieldId('Arena Fudbal'),
+        5,
+        'Odlična trava',
+      ));
+      expect((second.statusCode, codeOf(second)), (409, ErrorCodes.alreadyRated));
+      expect(await ratingsOf(played), 1);
+    });
+
+    test('a reservation that is not finished cannot be rated', () async {
+      final token = await logIn('test4@terenzo.rs');
+      final upcoming = reservationOf(await reserve(token, await fieldId('Arena Fudbal'), day(28, 10), day(28, 11)));
+      final cancelled = await playedBy('test4@terenzo.rs', 3, status: 'cancelled');
+
+      final answers = [
+        await rate(token, upcoming.id, const RateFieldRequestDto(rating: 4).toJson()),
+        await rate(token, cancelled, const RateFieldRequestDto(rating: 4).toJson()),
+      ];
+
+      for (final answer in answers) {
+        expect((answer.statusCode, codeOf(answer)), (422, ErrorCodes.ratingNotAllowed));
+      }
+    });
+
+    test('only the user who played rates: another user gets 404, the owner 403', () async {
+      final played = await playedBy('test5@terenzo.rs', 4);
+
+      final stranger = await rate(await logIn('test4@terenzo.rs'), played, const RateFieldRequestDto(rating: 3).toJson());
+      final owner = await rate(await logIn('vlasnik1@terenzo.rs'), played, const RateFieldRequestDto(rating: 3).toJson());
+
+      expect((stranger.statusCode, codeOf(stranger)), (404, ErrorCodes.notFound));
+      expect((owner.statusCode, codeOf(owner)), (403, ErrorCodes.forbidden));
+      expect(await ratingsOf(played), 0);
+    });
+
+    test('a rating outside 1 to 5, a too long comment or a missing rating is refused', () async {
+      final token = await logIn('test5@terenzo.rs');
+      final played = await playedBy('test5@terenzo.rs', 5);
+
+      final zero = await rate(token, played, const RateFieldRequestDto(rating: 0).toJson());
+      final six = await rate(token, played, const RateFieldRequestDto(rating: 6).toJson());
+      final long = await rate(token, played, RateFieldRequestDto(rating: 4, comment: 'a' * 1001).toJson());
+      final missing = await rate(token, played, {'comment': 'bez ocene'});
+
+      expect([zero, six, long].map(codeOf), everyElement(ErrorCodes.invalidRating));
+      expect([zero.statusCode, six.statusCode, long.statusCode, missing.statusCode], [422, 422, 422, 400]);
+      expect(await ratingsOf(played), 0);
+    });
+
+    test('a rating sent again from the queue with the same key gets the first answer and stays one rating', () async {
+      final token = await logIn('test5@terenzo.rs');
+      final played = await playedBy('test5@terenzo.rs', 6);
+      final body = const RateFieldRequestDto(rating: 4).toJson();
+
+      final first = await rate(token, played, body, key: 'rate-$played');
+      final again = await rate(token, played, body, key: 'rate-$played');
+
+      expect([first.statusCode, again.statusCode], [201, 201]);
+      expect(again.body, first.body);
+      expect(await ratingsOf(played), 1);
+    });
+
+    test('two ratings of one reservation at once: one is kept, the other is told it is already rated', () async {
+      final token = await logIn('test4@terenzo.rs');
+      final played = await playedBy('test4@terenzo.rs', 7);
+
+      final answers = await Future.wait([
+        rate(token, played, const RateFieldRequestDto(rating: 5).toJson()),
+        rate(token, played, const RateFieldRequestDto(rating: 2).toJson()),
+      ]);
+
+      expect(answers.map((answer) => answer.statusCode).toList()..sort(), [201, 409]);
+      expect(await ratingsOf(played), 1);
+    });
+  });
 }

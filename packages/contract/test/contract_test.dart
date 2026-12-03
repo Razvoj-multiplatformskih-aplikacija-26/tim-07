@@ -531,6 +531,43 @@ void main() {
     });
   });
 
+  group('ocena terena', () {
+    test('zahtev i odgovor prolaze kroz JSON i nazad', () {
+      const request = RateFieldRequestDto(rating: 5, comment: 'Dobro');
+      final back = RateFieldRequestDto.fromJson(request.toJson());
+      expect((back.rating, back.comment), (5, 'Dobro'));
+      expect(const RateFieldRequestDto(rating: 3).toJson().containsKey('comment'), isFalse);
+
+      final rating = FieldRatingDto(
+        id: 1,
+        reservationId: 7,
+        fieldId: 3,
+        rating: 4,
+        createdAt: DateTime.utc(2026, 12, 3, 10),
+      );
+      final again = FieldRatingDto.fromJson(rating.toJson());
+      expect((again.id, again.reservationId, again.fieldId, again.rating, again.comment, again.createdAt), (
+        1,
+        7,
+        3,
+        4,
+        null,
+        DateTime.utc(2026, 12, 3, 10),
+      ));
+    });
+
+    test('ocena bez broja je neispravan zahtev', () {
+      expect(() => RateFieldRequestDto.fromJson({'comment': 'x'}), throwsFormatException);
+    });
+
+    test('adresa i statusi grešaka', () {
+      expect(ApiPaths.reservationRating(7), '/reservations/7/rating');
+      expect(httpStatusFor(ErrorCodes.invalidRating), 422);
+      expect(httpStatusFor(ErrorCodes.ratingNotAllowed), 422);
+      expect(httpStatusFor(ErrorCodes.alreadyRated), 409);
+    });
+  });
+
   group('telo zahteva: round-trip i neispravan oblik', () {
     test('odluka o objavljivanju terena', () {
       const request = FieldReviewRequestDto(decision: 'rejected', reason: 'Nema dozvole');

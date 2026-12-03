@@ -96,6 +96,7 @@ Handler buildHandler(
     // Korisnik potvrđuje dolazak na svoju potvrđenu rezervaciju, u dozvoljenom prozoru
     // (od 24 do 5 sati pre početka).
     ..post('${ApiPaths.reservations}/:id/check-in', signedIn(once(handlers.checkIn)))
+    ..post('${ApiPaths.reservations}/:id/rating', signedIn(once(handlers.rateField)))
     // ---- Statistika i nalozi ----
     // Zauzetost terena za nedelju ili mesec. Vlasnik za svoje terene, administrator za sve.
     ..get(ApiPaths.stats, signedIn(handlers.statistics))
