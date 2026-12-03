@@ -26,3 +26,4 @@ export 'src/reservation_list/reservation_list_bloc.dart';
 export 'src/users/users_bloc.dart';
 export 'src/repositories/fake_user_administration_repository.dart';
 export 'src/repositories/in_memory_offline.dart';
+export 'src/offline/queue_runner.dart';

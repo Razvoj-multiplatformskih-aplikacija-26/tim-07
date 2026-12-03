@@ -106,6 +106,12 @@ Operacije se šalju jedna po jedna, redom kojim su nastale, i samo operacije pri
 | ostali `4xx` (server je odbio) | operacija izlazi iz reda i upisuje se u odbijene (odluka 10) |
 | `2xx` | operacija izlazi iz reda; lokalna baza se osvežava sa servera |
 
+**Gde je pravilo u kodu.**
+- Razmak je `retryDelay` u domenu (`offline/retry_policy.dart`).
+- Razvrstavanje odgovora je `outcomeOfRejection` u `api_client` (`http_operation_sender.dart`): `401` i deaktiviran nalog daju `SignInRequired`; `5xx` i `idempotency_key_in_use` daju `TryLater`; ostali `4xx` daju `RefusedByServer`; nema veze daje `TryLater`.
+- `QueueRunner` u paketu `blocs` šalje pri pokretanju (`start`), posle upisa i pri povratku veze (`nudge`, razmak kreće ispočetka) i po tajmeru dok u redu ima operacija koje čekaju. Posle odjave ne šalje ništa, a pri ponovnoj prijavi aplikacija zove `nudge`.
+- Omiljeni se šalju na `PUT /favorites/{fieldId}` (dodavanje) i `DELETE /favorites/{fieldId}` (uklanjanje), a čitaju sa `GET /favorites`.
+
 **Odbačeno.** *Odustajanje posle N pokušaja.* Operacija bi tiho nestala posle dužeg prekida, a to zadatak zabranjuje. *Stalni razmak od 5 s.* Bez potrebe opterećuje server i bateriju dok je server dugo nedostupan.
 
 ## 8. Ključ operacije i koliko ga server pamti
