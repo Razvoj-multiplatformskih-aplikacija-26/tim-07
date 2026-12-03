@@ -138,6 +138,29 @@ void main() {
       expect(byRole['user'], greaterThanOrEqualTo(2));
     });
 
+    test('every KT3 defense scenario has data, whatever the time of day', () async {
+      Future<int> count(String sql) async => (await database.execute(sql)).single[0]! as int;
+
+      final unrated = await count("""
+        SELECT count(*) FROM reservations r JOIN users u ON u.id = r.user_id
+        WHERE r.status = 'completed' AND u.email IN ('korisnik1@terenzo.rs', 'korisnik2@terenzo.rs')
+          AND NOT EXISTS (SELECT 1 FROM reviews v WHERE v.reservation_id = r.id AND v.type = 'field')
+      """);
+      final rated = await count("SELECT count(*) FROM reviews WHERE type = 'field'");
+      final cancellable = await count("""
+        SELECT count(*) FROM reservations r JOIN users u ON u.id = r.user_id
+        JOIN sports_fields f ON f.id = r.field_id
+        WHERE r.status = 'pending' AND f.confirmation_mode = 'manual' AND r.start_time > now() + interval '1 day'
+          AND u.email = 'korisnik1@terenzo.rs'
+      """);
+      final placed = await count("SELECT count(*) FROM sports_fields WHERE latitude IS NOT NULL AND approval_status = 'approved'");
+
+      expect(unrated, greaterThanOrEqualTo(2));
+      expect(rated, greaterThanOrEqualTo(1));
+      expect(cancellable, greaterThanOrEqualTo(2));
+      expect(placed, greaterThanOrEqualTo(3));
+    });
+
     test('every demo account from the README exists and can log in', () async {
       for (final account in demoAccounts) {
         final token = await logIn(account.email);
