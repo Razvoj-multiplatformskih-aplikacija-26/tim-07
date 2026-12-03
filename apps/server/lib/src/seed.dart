@@ -45,6 +45,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
       required SportType sport,
       required String address,
       required String city,
+      required GeoPoint location,
       required int price,
       required ConfirmationMode mode,
       ApprovalStatus approval = ApprovalStatus.approved,
@@ -56,6 +57,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
         sport: sport,
         address: address,
         city: city,
+        location: location,
         pricePerHour: price,
         contactPhone: '0601234567',
         confirmationMode: mode,
@@ -80,6 +82,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
       sport: SportType.football,
       address: 'Bulevar kralja Aleksandra 100',
       city: 'Beograd',
+      location: GeoPoint(44.8031, 20.4789),
       price: 3000,
       mode: ConfirmationMode.manual,
     );
@@ -90,6 +93,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
       sport: SportType.basketball,
       address: 'Nemanjina 15',
       city: 'Beograd',
+      location: GeoPoint(44.8070, 20.4612),
       price: 1500,
       mode: ConfirmationMode.automatic,
     );
@@ -100,6 +104,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
       sport: SportType.tennis,
       address: 'Bulevar oslobođenja 50',
       city: 'Novi Sad',
+      location: GeoPoint(45.2533, 19.8377),
       price: 2000,
       mode: ConfirmationMode.manual,
     );
@@ -110,6 +115,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
       sport: SportType.padel,
       address: 'Futoška 12',
       city: 'Novi Sad',
+      location: GeoPoint(45.2514, 19.8303),
       price: 2800,
       mode: ConfirmationMode.manual,
       approval: ApprovalStatus.pending,

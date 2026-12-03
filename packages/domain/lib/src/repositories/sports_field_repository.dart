@@ -1,5 +1,6 @@
 import '../enums.dart';
 import '../ids.dart';
+import '../location/geo_point.dart';
 import '../models/sports_field.dart';
 
 abstract interface class SportsFieldRepository {
@@ -18,6 +19,7 @@ abstract interface class SportsFieldRepository {
     required SportType sport,
     required String address,
     required String city,
+    GeoPoint? location,
     required int pricePerHour,
     required String contactPhone,
     List<String> imageUrls = const [],

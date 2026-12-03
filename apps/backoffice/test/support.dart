@@ -44,6 +44,7 @@ final class FailingFields implements SportsFieldRepository {
     required SportType sport,
     required String address,
     required String city,
+    GeoPoint? location,
     required int pricePerHour,
     required String contactPhone,
     List<String> imageUrls = const [],

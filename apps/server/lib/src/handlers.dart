@@ -55,6 +55,7 @@ final class TerenzoHandlers {
       sport: sport,
       address: body.address.trim(),
       city: body.city.trim(),
+      location: parseBody(() => body.location),
       pricePerHour: body.pricePerHour,
       contactPhone: body.contactPhone.trim(),
       imageUrls: body.imageUrls,
@@ -410,6 +411,7 @@ final class TerenzoHandlers {
       city: body.city,
       pricePerHour: body.pricePerHour,
       contactPhone: body.contactPhone,
+      location: parseBody(() => body.location),
     );
     if (errors.isNotEmpty) {
       throw Refused(

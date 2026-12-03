@@ -51,6 +51,13 @@ int? jsonOptionalInt(Map<String, Object?> json, String key) =>
       _ => throw FormatException('Expected "$key" to be an integer', json),
     };
 
+double? jsonOptionalDouble(Map<String, Object?> json, String key) =>
+    switch (json[key]) {
+      null => null,
+      final num value => value.toDouble(),
+      _ => throw FormatException('Expected "$key" to be a number', json),
+    };
+
 bool jsonBool(Map<String, Object?> json, String key) => switch (json[key]) {
   final bool value => value,
   _ => throw FormatException('Expected "$key" to be true or false', json),

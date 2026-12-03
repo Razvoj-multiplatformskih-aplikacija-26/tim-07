@@ -12,6 +12,8 @@ extension SportsFieldMapping on SportsField {
     sport: sportToCode(sport),
     address: address,
     city: city,
+    latitude: location?.latitude,
+    longitude: location?.longitude,
     pricePerHour: pricePerHour,
     contactPhone: contactPhone,
     imageUrls: imageUrls,
@@ -28,6 +30,8 @@ extension SportsFieldMapping on SportsField {
     sport: sportToCode(sport),
     address: address,
     city: city,
+    latitude: location?.latitude,
+    longitude: location?.longitude,
     pricePerHour: pricePerHour,
     contactPhone: contactPhone,
     imageUrls: imageUrls,
@@ -46,6 +50,7 @@ extension FieldDtoMapping on FieldDto {
     sport: requireKnown(sportFromCode(sport), 'sport', sport),
     address: address,
     city: city,
+    location: geoPointOf(latitude, longitude),
     pricePerHour: pricePerHour,
     contactPhone: contactPhone,
     imageUrls: imageUrls,
@@ -80,6 +85,8 @@ extension FieldDtoListMapping on Iterable<FieldDto> {
 }
 
 extension SaveFieldRequestMapping on SaveFieldRequestDto {
+  GeoPoint? get location => geoPointOf(latitude, longitude);
+
   SportType toSport() => requireKnown(sportFromCode(sport), 'sport', sport);
 
   ConfirmationMode toConfirmationMode() => requireKnown(
@@ -96,6 +103,7 @@ extension SaveFieldRequestMapping on SaveFieldRequestDto {
     sport: toSport(),
     address: address,
     city: city,
+    location: location,
     pricePerHour: pricePerHour,
     contactPhone: contactPhone,
     imageUrls: imageUrls,
@@ -176,4 +184,12 @@ extension CreateBlockedPeriodMapping on CreateBlockedPeriodRequestDto {
     endTime: endTime,
     reason: reason,
   );
+}
+
+GeoPoint? geoPointOf(double? latitude, double? longitude) {
+  if (latitude == null && longitude == null) return null;
+  if (latitude == null || longitude == null) {
+    throw const FormatException('latitude and longitude go together');
+  }
+  return GeoPoint(latitude, longitude);
 }

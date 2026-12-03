@@ -178,6 +178,13 @@ Posle sinhronizacije oba uređaja prikazuju stanje sa servera.
 
 **Obrazloženje.** Pretraga terena po lokaciji je deo teme od prijave (README, opis sistema).
 
+**Kako je urađeno.**
+- Domen ima `GeoPoint`, `distanceKm` (haversin) i `byDistance`: najbliži teren je prvi, tereni bez koordinata idu na kraj, a jednaki ostaju redom kojim su stigli.
+- Port je `LocationSource` sa ishodima `LocationFound`, `LocationDenied` i `LocationUnavailable`. `NoLocationSource` je podrazumevan za platformu bez implementacije; plugin iz T93 je adapter tog porta.
+- Tereni imaju `latitude` i `longitude` (migracija `20261205100000_field_location.sql`, obe ili nijedna, u opsegu). Server odbija pola para ili vrednost van opsega sa `400` i `invalidLocation`.
+- `FieldsBloc` dobija port spolja. Redosled „Najbliži meni“ traži lokaciju; odbijena dozvola ostavlja dosadašnji redosled uz dugme „Dozvoli“, a nedostupna platforma samo poruku. Kartica terena pokazuje udaljenost.
+- Put novog polja za izmenu uživo: Pigeon definicija i Kotlin/Swift → adapter → `LocationReading` → `FieldsBloc` → `fields_screen.dart`.
+
 **Odbačeno.** *Paket `geolocator` sa pub.dev.* Zadatak ga ne računa. *Dodavanje rezervacije u kalendar uređaja.* Korisno, ali manje vezano za glavni posao teme; ostaje rezerva ako primer sa vežbi (tag `week-11`) bude koristio lokaciju.
 
 ## 14. Portovi za rad bez mreže

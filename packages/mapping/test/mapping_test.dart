@@ -198,6 +198,34 @@ void main() {
       expect(back.rejectionReason, 'Nedostaju slike');
     });
 
+    test('koordinate prolaze kroz ugovor, a teren bez njih ih nema ni u JSON-u', () {
+      final placed = field().copyWith(location: const GeoPoint(44.8031, 20.4789));
+
+      final json = wire(placed.toDto().toJson());
+      final back = FieldDto.fromJson(json).toDomain();
+
+      expect(back.location, const GeoPoint(44.8031, 20.4789));
+      expect(field().toDto().toJson().containsKey('latitude'), isFalse);
+      expect(FieldDto.fromJson(wire(field().toDto().toJson())).toDomain().location, isNull);
+    });
+
+    test('samo jedna koordinata je neispravan zahtev', () {
+      final request = SaveFieldRequestDto.fromJson(
+        wire({...field().toSaveRequest().toJson(), 'latitude': 44.8}),
+      );
+
+      expect(() => request.location, throwsFormatException);
+    });
+
+    test('izmena bez koordinata ne briše postojeće', () {
+      final existing = field().copyWith(location: const GeoPoint(45.25, 19.83));
+      final request = SaveFieldRequestDto.fromJson(
+        wire({...field().toSaveRequest().toJson(), 'name': 'Drugi'}),
+      );
+
+      expect(request.applyTo(existing).location, const GeoPoint(45.25, 19.83));
+    });
+
     test('nepoznat sport: teren se preskače u listi, ne obara je', () {
       final unknown = FieldDto.fromJson({
         ...field().toDto().toJson(),
