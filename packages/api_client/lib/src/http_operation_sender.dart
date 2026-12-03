@@ -12,27 +12,23 @@ final class HttpOperationSender implements OperationSender {
 
   @override
   Future<SendOutcome> send(OfflineOperation operation, {required String idempotencyKey}) async {
-    final headers = {ApiHeaders.idempotencyKey: idempotencyKey};
+    final (method, path, body) = switch (operation) {
+      AddFavorite(:final fieldId) => ('PUT', ApiPaths.favorite(fieldId.value), null),
+      RemoveFavorite(:final fieldId) => ('DELETE', ApiPaths.favorite(fieldId.value), null),
+      RateField(:final reservationId, :final rating, :final comment) => (
+        'POST',
+        ApiPaths.reservationRating(reservationId.value),
+        RateFieldRequestDto(rating: rating, comment: comment).toJson(),
+      ),
+      CancelOwnReservation(:final reservationId, :final expectedStatus) => (
+        'POST',
+        ApiPaths.cancelReservation(reservationId.value),
+        ReservationReasonRequestDto(expectedStatus: reservationStatusToCode(expectedStatus)).toJson(),
+      ),
+    };
     try {
-      switch (operation) {
-        case AddFavorite(:final fieldId):
-          await _api.put(ApiPaths.favorite(fieldId.value), headers: headers);
-        case RemoveFavorite(:final fieldId):
-          await _api.delete(ApiPaths.favorite(fieldId.value), headers: headers);
-        case RateField(:final reservationId, :final rating, :final comment):
-          await _api.post(
-            ApiPaths.reservationRating(reservationId.value),
-            body: RateFieldRequestDto(rating: rating, comment: comment).toJson(),
-            headers: headers,
-          );
-        case CancelOwnReservation(:final reservationId, :final expectedStatus):
-          await _api.post(
-            ApiPaths.cancelReservation(reservationId.value),
-            body: ReservationReasonRequestDto(expectedStatus: reservationStatusToCode(expectedStatus)).toJson(),
-            headers: headers,
-          );
-      }
-      return const Delivered();
+      final answer = await _api.once(method, path, idempotencyKey: idempotencyKey, body: body);
+      return Delivered(replayed: answer.replayed);
     } on ServerUnreachableException catch (error) {
       return TryLater(error);
     } on ServerRejectedException catch (error) {

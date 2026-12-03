@@ -49,7 +49,9 @@ sealed class SendOutcome {
 }
 
 final class Delivered extends SendOutcome {
-  const Delivered();
+  final bool replayed;
+
+  const Delivered({this.replayed = false});
 }
 
 final class RefusedByServer extends SendOutcome {

@@ -59,6 +59,29 @@ final class ApiClient {
   Future<Object?> delete(String path, {Map<String, String>? headers}) =>
       _send('DELETE', path, headers: headers);
 
+  Future<({Object? body, bool replayed})> once(
+    String method,
+    String path, {
+    required String idempotencyKey,
+    Map<String, Object?>? body,
+  }) async {
+    final response = await _exchange(
+      method,
+      path,
+      body: body,
+      headers: {ApiHeaders.idempotencyKey: idempotencyKey},
+    );
+    return (
+      body: response.body,
+      replayed: response.headers.entries.any(
+        (header) =>
+            header.key.toLowerCase() ==
+                ApiHeaders.idempotentReplayed.toLowerCase() &&
+            header.value == 'true',
+      ),
+    );
+  }
+
   void close() {
     _http.close();
     _expirations.close();
@@ -73,6 +96,20 @@ final class ApiClient {
   }
 
   Future<Object?> _send(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Map<String, Object?>? body,
+    Map<String, String>? headers,
+  }) async => (await _exchange(
+    method,
+    path,
+    query: query,
+    body: body,
+    headers: headers,
+  )).body;
+
+  Future<({Object? body, Map<String, String> headers})> _exchange(
     String method,
     String path, {
     Map<String, String>? query,
@@ -105,7 +142,10 @@ final class ApiClient {
       throw const ServerUnreachableException();
     }
 
-    return _answer(response, sentToken: token != null);
+    return (
+      body: await _answer(response, sentToken: token != null),
+      headers: response.headers,
+    );
   }
 
   Future<Object?> _answer(
