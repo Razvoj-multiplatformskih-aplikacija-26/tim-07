@@ -173,6 +173,12 @@ Posle sinhronizacije oba uređaja prikazuju stanje sa servera.
   - „Nema veze sa serverom“ na ekranima koji rade samo uz mrežu.
 - Poruka uvek razlikuje „nema veze sa serverom“ od „server je odbio“, kao i u KT2 (`ServerUnreachableException` naspram greške domena).
 
+**Kako je urađeno.**
+- Sve poruke su u paketu `messages`. `describeError` pokriva greške ocene i `ReservationChangedMeanwhile`. Poruka sukoba kaže ko je i kada promenio rezervaciju, npr. „Vlasnik terena je u međuvremenu potvrdio rezervaciju (03.12. u 14:05)“.
+- `sendOutcomeMessage` razlikuje „nema veze sa serverom“, „greška na serveru“, „ista izmena se još šalje“, „prijavite se ponovo“ i „server je odbio: razlog“. Za ekran sa redom postoje `operationTitle` i `queuedOperationMessage` (čeka slanje, još nije poslato, odbijeno uz razlog).
+- Tekstovi za lokaciju su takođe u `messages`.
+- Učitavanje uvek ima kraj: svaki Bloc hvata grešku i prelazi u stanje greške, a `ApiClient` posle 10 sekundi bez odgovora javlja da server nije dostupan.
+
 **Odbačeno.** *Poruka o grešci uz svaki neuspeli pokušaj slanja.* Bez mreže bi korisnik dobijao poruku na svakih nekoliko sekundi, a ne može ništa da uradi.
 
 ## 12. Backoffice u pregledaču bez veze

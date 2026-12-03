@@ -48,8 +48,12 @@ String errorMessage(ErrorDto error) => switch (error.code) {
   ErrorCodes.reservationInPast => 'Termin rezervacije mora biti u budućnosti.',
   ErrorCodes.checkInNotAllowed => _checkInMessage(error),
   ErrorCodes.cancellationDeadlineExpired => _cancellationMessage(error),
-  ErrorCodes.invalidStatusTransition =>
-    'Trenutni status rezervacije ne dozvoljava ovu radnju.',
+  ErrorCodes.invalidStatusTransition => _statusChangedMessage(error),
+  ErrorCodes.invalidRating => 'Ocena mora biti od 1 do 5, a komentar najviše 1000 znakova.',
+  ErrorCodes.ratingNotAllowed => 'Teren možete oceniti tek posle završenog termina.',
+  ErrorCodes.alreadyRated => 'Ovaj termin ste već ocenili.',
+  ErrorCodes.idempotencyKeyInUse => 'Ista izmena se još šalje. Pokušaćemo ponovo.',
+  ErrorCodes.idempotencyKeyReused => genericErrorMessage,
   ErrorCodes.invalidApprovalTransition =>
     'Ova promena odobrenja terena nije moguća.',
   ErrorCodes.invalidDuration => 'Trajanje rezervacije mora biti pozitivno.',
@@ -75,6 +79,40 @@ String errorMessage(ErrorDto error) => switch (error.code) {
   ErrorCodes.payloadTooLarge => 'Poslati podaci su preveliki.',
   _ => genericErrorMessage,
 };
+
+String _statusChangedMessage(ErrorDto error) {
+  final status = error.details[ErrorDetailKeys.status];
+  if (status is! String) {
+    return 'Trenutni status rezervacije ne dozvoljava ovu radnju.';
+  }
+  final who = switch (error.details[ErrorDetailKeys.changedBy]) {
+    RoleCodes.owner => 'Vlasnik terena je',
+    RoleCodes.admin => 'Administrator je',
+    RoleCodes.user => 'Korisnik je',
+    _ => null,
+  };
+  final what = switch (status) {
+    ReservationStatusCodes.confirmed => 'potvrdio',
+    ReservationStatusCodes.cancelled => 'otkazao',
+    ReservationStatusCodes.completed => 'završio',
+    _ => null,
+  };
+  final at = switch (error.details[ErrorDetailKeys.changedAt]) {
+    final String text => DateTime.tryParse(text),
+    _ => null,
+  };
+  final when = at == null ? '' : ' (${dateTimeLabel(at)})';
+  if (who == null || what == null) {
+    return 'Rezervacija je u međuvremenu promenjena$when. Izmena nije primenjena.';
+  }
+  return '$who u međuvremenu $what rezervaciju$when. Vaša izmena nije primenjena.';
+}
+
+String dateTimeLabel(DateTime instant) {
+  final local = instant.toLocal();
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${two(local.day)}.${two(local.month)}. u ${two(local.hour)}:${two(local.minute)}';
+}
 
 String _scheduleConflictMessage(ErrorDto error) {
   final count = error.detailInt(ErrorDetailKeys.count) ?? 0;
@@ -133,6 +171,8 @@ String describeError(Object error) => switch (error) {
   BlockedPeriodRuleViolation(:final error) => errorMessage(error.toErrorDto()),
   ScheduleRuleViolation(error: final ScheduleConflictsWithReservations conflict) =>
     errorMessage(conflict.toErrorDto()),
+  FieldRatingViolation(:final error) => errorMessage(error.toErrorDto()),
+  ReservationChangedMeanwhile() => errorMessage(failureOf(error)!.error),
   ServerRejectedException(:final error) => errorMessage(error),
   ServerUnreachableException() => serverUnreachableMessage,
   EntityNotFound() => errorMessage(const ErrorDto(code: ErrorCodes.notFound)),

@@ -1,5 +1,6 @@
 import 'package:blocs/blocs.dart';
 import 'package:domain/domain.dart';
+import 'package:messages/messages.dart';
 
 /// Nazivi redosleda u listi terena.
 String sortLabel(FieldSort sort) {
@@ -12,9 +13,8 @@ String sortLabel(FieldSort sort) {
 }
 
 String locationNoticeLabel(LocationNotice notice) => switch (notice) {
-  LocationNotice.denied =>
-    'Lokacija nije dozvoljena, tereni nisu poređani po udaljenosti.',
-  LocationNotice.unavailable => 'Lokacija nije dostupna na ovom uređaju.',
+  LocationNotice.denied => locationDeniedMessage,
+  LocationNotice.unavailable => locationUnavailableMessage,
 };
 
 String distanceLabel(double km) => km < 1

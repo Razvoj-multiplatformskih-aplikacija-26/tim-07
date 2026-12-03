@@ -6,3 +6,4 @@
 
 export 'src/error_messages.dart';
 export 'src/exceptions.dart';
+export 'src/offline_messages.dart';
