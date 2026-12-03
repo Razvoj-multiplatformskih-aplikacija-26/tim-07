@@ -27,7 +27,7 @@ final class PostgresTerenzo
     for (final reservation in await store.activeStartingBefore(at.add(const Duration(hours: 5)))) {
       final resolved = resolveReservationStatus(reservation, at);
       if (resolved != reservation.status) {
-        await store.changeStatus(reservation.id, from: reservation.status, to: resolved);
+        await store.changeStatus(reservation.id, from: reservation.status, to: resolved, at: at);
       }
     }
   }
@@ -150,18 +150,35 @@ final class PostgresTerenzo
     ReservationId id, {
     required ReservationStatus to,
     ReservationStatus? from,
+    UserId? by,
     String? reason,
   }) async {
     await refreshStatuses();
     final current = await _store.find(id) ?? (throw EntityNotFound('reservation', id.value));
-    if (from != null && current.status != from) throw const ReservationRuleViolation(InvalidReservationStatus());
+    if (from != null) {
+      switch (decideStatusChange(current: current.status, expected: from, to: to)) {
+        case StatusChangeOutcome.sameIntent:
+          return current;
+        case StatusChangeOutcome.conflict:
+          throw await changedMeanwhile(current);
+        case StatusChangeOutcome.apply:
+          break;
+      }
+    }
     if (to == ReservationStatus.completed || !canTransitionReservationStatus(current.status, to)) {
       throw const ReservationRuleViolation(InvalidReservationStatus());
     }
-    if (!await _store.changeStatus(id, from: current.status, to: to, reason: reason)) {
-      throw const ReservationRuleViolation(InvalidReservationStatus());
+    if (!await _store.changeStatus(id, from: current.status, to: to, at: now(), by: by, reason: reason)) {
+      final latest = (await _store.find(id))!;
+      if (latest.status == to) return latest;
+      throw await changedMeanwhile(latest);
     }
     return (await _store.find(id))!;
+  }
+
+  Future<ReservationChangedMeanwhile> changedMeanwhile(Reservation reservation) async {
+    final change = await _store.lastStatusChange(reservation.id);
+    return ReservationChangedMeanwhile(status: reservation.status, changedBy: change.by, changedAt: change.at);
   }
 
   @override

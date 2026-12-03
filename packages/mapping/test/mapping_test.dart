@@ -606,6 +606,31 @@ void main() {
     });
   });
 
+  group('rezervacija promenjena u međuvremenu', () {
+    test('greška nosi trenutno stanje, ko je i kada promenio', () {
+      final failure = failureOf(
+        ReservationChangedMeanwhile(
+          status: ReservationStatus.confirmed,
+          changedBy: UserRole.owner,
+          changedAt: DateTime.utc(2026, 12, 3, 14, 5),
+        ),
+      )!;
+      expect(failure.status, 409);
+      expect(failure.error.code, ErrorCodes.invalidStatusTransition);
+      expect(failure.error.details, {
+        ErrorDetailKeys.status: 'confirmed',
+        ErrorDetailKeys.changedBy: 'owner',
+        ErrorDetailKeys.changedAt: '2026-12-03T14:05:00.000Z',
+      });
+      expect(failure.error.toValidationError(), isA<InvalidReservationStatus>());
+    });
+
+    test('automatska promena nema autora', () {
+      final failure = failureOf(const ReservationChangedMeanwhile(status: ReservationStatus.completed))!;
+      expect(failure.error.details, {ErrorDetailKeys.status: 'completed'});
+    });
+  });
+
   group('ocena terena', () {
     test('ocena ide u DTO i nazad', () {
       final review = Review(

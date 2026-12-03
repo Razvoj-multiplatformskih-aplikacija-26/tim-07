@@ -131,6 +131,14 @@ Operacije se šalju jedna po jedna, redom kojim su nastale, i samo operacije pri
 
 Posle sinhronizacije oba uređaja prikazuju stanje sa servera.
 
+**Kako je urađeno.**
+- Telo otkazivanja nosi `expectedStatus`: stanje koje je telefon video kada je operacija napravljena. Bez njega server uzima stanje koje zatekne, kao u KT2. Potvrda i odbijanje uvek očekuju stanje „na čekanju“.
+- Ishod bira `decideStatusChange` iz domena: isto ciljno stanje je ista namera, drugo stanje od očekivanog je sukob, a inače se izmena primenjuje.
+- Rezervacija pamti ko je i kada poslednji promenio stanje (`status_changed_by`, `status_changed_at`). Automatski prelaz (npr. u „završena“) nema autora.
+- Sukob vraća `409 invalid_status_transition`, sa podacima `status`, `changedBy` (uloga) i `changedAt`. Podatke dobija samo neko ko rezervaciju sme da vidi; ostali dobijaju `404`, kao i do sada.
+- Upis je i dalje uslovni (`WHERE status = @from`). Ako se stanje promeni između čitanja i upisa, server ponovo čita rezervaciju i bira isto pravilo, pa dva istovremena zahteva ne prolaze oba.
+- Testovi su u `apps/server/test/server_test.dart`, grupa „sukob dva korisnika i ista namera“: sukob, ista namera, potvrda posle otkazivanja i dve istovremene potvrde.
+
 **Odbačeno.** *Poslednja izmena važi.* Igrač bi otkazao termin koji je vlasnik upravo potvrdio, a da to nije znao. *Korisnik bira (spajanje).* Za stanje rezervacije nema smislenog spajanja dva ishoda, a vlasnik bi morao da čeka igrača.
 
 ## 10. Gde korisnik vidi odbijanje i šta može dalje

@@ -433,16 +433,43 @@ final class TerenzoStore {
     ReservationId id, {
     required ReservationStatus from,
     required ReservationStatus to,
+    required DateTime at,
+    UserId? by,
     String? reason,
   }) async {
     final result = await _database.execute(
       Sql.named('''
-        UPDATE reservations SET status = @to, cancellation_reason = coalesce(@reason, cancellation_reason)
+        UPDATE reservations SET status = @to, cancellation_reason = coalesce(@reason, cancellation_reason),
+          status_changed_by = @by, status_changed_at = @at
         WHERE id = @id AND status = @from
       '''),
-      parameters: {'id': id.value, 'from': from.name, 'to': to.name, 'reason': reason},
+      parameters: {
+        'id': id.value,
+        'from': from.name,
+        'to': to.name,
+        'reason': reason,
+        'by': by?.value,
+        'at': at.toUtc(),
+      },
     );
     return result.affectedRows == 1;
+  }
+
+  Future<({UserRole? by, DateTime? at})> lastStatusChange(ReservationId id) async {
+    final rows = await _database.execute(
+      Sql.named('''
+        SELECT u.role, r.status_changed_at FROM reservations r
+        LEFT JOIN users u ON u.id = r.status_changed_by
+        WHERE r.id = @id
+      '''),
+      parameters: {'id': id.value},
+    );
+    if (rows.isEmpty) return (by: null, at: null);
+    final [role, at] = rows.single;
+    return (
+      by: role is String ? UserRole.values.byName(role) : null,
+      at: at is DateTime ? at : null,
+    );
   }
 
   Future<bool> checkIn(ReservationId id, DateTime at) async {

@@ -695,10 +695,11 @@ void main() {
       final repeated = await http.post(path, headers: keyed(user, key));
       final withoutKey = await http.post(path, headers: as(user));
 
-      expect([first.statusCode, repeated.statusCode, withoutKey.statusCode], [200, 200, 409]);
+      expect([first.statusCode, repeated.statusCode, withoutKey.statusCode], [200, 200, 200]);
       expect(repeated.body, first.body);
       expect(repeated.headers['idempotent-replayed'], 'true');
       expect(first.headers['idempotent-replayed'], isNull);
+      expect(withoutKey.headers['idempotent-replayed'], isNull);
       expect(await keysNamed(key), 1);
     });
 
@@ -746,11 +747,9 @@ void main() {
         );
         final abandoned = await http.post(confirm, headers: headers);
 
-        expect([first, other, running, abandoned].map((answer) => answer.statusCode), [200, 422, 409, 409]);
-        expect(
-          [codeOf(other), codeOf(running), codeOf(abandoned)],
-          [ErrorCodes.idempotencyKeyReused, ErrorCodes.idempotencyKeyInUse, ErrorCodes.invalidStatusTransition],
-        );
+        expect([first, other, running, abandoned].map((answer) => answer.statusCode), [200, 422, 409, 200]);
+        expect([codeOf(other), codeOf(running)], [ErrorCodes.idempotencyKeyReused, ErrorCodes.idempotencyKeyInUse]);
+        expect(reservationOf(abandoned).status, reservationOf(first).status);
       },
     );
 
@@ -944,6 +943,109 @@ void main() {
 
       expect(answers.map((answer) => answer.statusCode).toList()..sort(), [201, 409]);
       expect(await ratingsOf(played), 1);
+    });
+  });
+
+  group('sukob dva korisnika i ista namera', () {
+    Future<http.Response> cancelAs(String token, int id, {String? expected, String? key}) => http.post(
+      base.replace(path: ApiPaths.cancelReservation(id)),
+      headers: {...as(token), ApiHeaders.idempotencyKey: ?key},
+      body: jsonEncode(ReservationReasonRequestDto(expectedStatus: expected).toJson()),
+    );
+
+    ErrorDto errorIn(http.Response response) => ErrorDto.fromJson(jsonDecode(response.body) as Map<String, Object?>);
+
+    Future<String> statusIn(int id) async =>
+        (await database.execute(Sql.named('SELECT status FROM reservations WHERE id = @id'), parameters: {'id': id}))
+                .single[0]!
+            as String;
+
+    test('a cancel made without network over a pending reservation the owner has confirmed meanwhile is refused with who and when', () async {
+      final user = await logIn('test1@terenzo.rs');
+      final owner = await logIn('vlasnik1@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(29, 10), day(29, 11)));
+      expect(created.status, ReservationStatusCodes.pending);
+
+      final confirmed = await act(owner, ApiPaths.confirmReservation(created.id));
+      final cancelled = await cancelAs(user, created.id, expected: ReservationStatusCodes.pending, key: 'offline-${created.id}');
+
+      expect([confirmed.statusCode, cancelled.statusCode], [200, 409]);
+      final error = errorIn(cancelled);
+      expect(error.code, ErrorCodes.invalidStatusTransition);
+      expect(error.details[ErrorDetailKeys.status], ReservationStatusCodes.confirmed);
+      expect(error.details[ErrorDetailKeys.changedBy], RoleCodes.owner);
+      expect(DateTime.parse(error.details[ErrorDetailKeys.changedAt]! as String).isBefore(DateTime.now()), isTrue);
+      expect(await statusIn(created.id), 'confirmed');
+    });
+
+    test('when the owner has already rejected, the cancel made without network is the same intent and succeeds', () async {
+      final user = await logIn('test2@terenzo.rs');
+      final owner = await logIn('vlasnik1@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(29, 12), day(29, 13)));
+
+      await act(owner, ApiPaths.rejectReservation(created.id), body: {'reason': 'Turnir'});
+      final cancelled = await cancelAs(user, created.id, expected: ReservationStatusCodes.pending);
+
+      expect(cancelled.statusCode, 200);
+      final seen = reservationOf(cancelled);
+      expect((seen.status, seen.cancellationReason), (ReservationStatusCodes.cancelled, 'Turnir'));
+    });
+
+    test('an owner confirming a reservation the user has cancelled meanwhile is told who cancelled it', () async {
+      final user = await logIn('test3@terenzo.rs');
+      final owner = await logIn('vlasnik1@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(29, 14), day(29, 15)));
+
+      await cancelAs(user, created.id, expected: ReservationStatusCodes.pending);
+      final confirmed = await act(owner, ApiPaths.confirmReservation(created.id));
+
+      expect((confirmed.statusCode, codeOf(confirmed)), (409, ErrorCodes.invalidStatusTransition));
+      expect(errorIn(confirmed).details[ErrorDetailKeys.changedBy], RoleCodes.user);
+      expect(await statusIn(created.id), 'cancelled');
+    });
+
+    test('two owners confirming at once both succeed with the same status', () async {
+      final user = await logIn('test4@terenzo.rs');
+      final owner = await logIn('vlasnik1@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(29, 16), day(29, 17)));
+
+      final answers = await Future.wait([
+        act(owner, ApiPaths.confirmReservation(created.id)),
+        act(owner, ApiPaths.confirmReservation(created.id)),
+      ]);
+
+      expect(answers.map((answer) => answer.statusCode), [200, 200]);
+      expect(answers.map((answer) => reservationOf(answer).status).toSet(), {ReservationStatusCodes.confirmed});
+    });
+
+    test('a cancel made online over a confirmed reservation still works without an expected status', () async {
+      final user = await logIn('test5@terenzo.rs');
+      final owner = await logIn('vlasnik1@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(29, 18), day(29, 19)));
+      await act(owner, ApiPaths.confirmReservation(created.id));
+
+      final cancelled = await cancelAs(user, created.id);
+
+      expect((cancelled.statusCode, reservationOf(cancelled).status), (200, ReservationStatusCodes.cancelled));
+    });
+
+    test('an unknown expected status is a bad request and changes nothing', () async {
+      final user = await logIn('test6@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(29, 20), day(29, 21)));
+
+      final answer = await cancelAs(user, created.id, expected: 'lost');
+
+      expect((answer.statusCode, codeOf(answer)), (400, ErrorCodes.badRequest));
+      expect(await statusIn(created.id), 'pending');
+    });
+
+    test('a stranger learns nothing about the conflict and still gets 404', () async {
+      final user = await logIn('test7@terenzo.rs');
+      final created = reservationOf(await reserve(user, await fieldId('Arena Fudbal'), day(30, 10), day(30, 11)));
+
+      final answer = await cancelAs(await logIn('test8@terenzo.rs'), created.id, expected: ReservationStatusCodes.confirmed);
+
+      expect((answer.statusCode, codeOf(answer)), (404, ErrorCodes.notFound));
     });
   });
 }
