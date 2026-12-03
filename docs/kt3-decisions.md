@@ -1,0 +1,173 @@
+# KT3 odluke
+
+Ovaj dokument beleži odluke za KT3 (rad bez mreže) po redovima „Zavisno od teme“ iz zadatka. Za svaku odluku navedeno je obrazloženje iz naše teme i bar jedna odbačena mogućnost.
+
+---
+
+## 1. Koji klijent radi bez mreže: mobilna aplikacija
+
+**Odluka.** Bez mreže radi **mobilna aplikacija** (Android i iOS). Backoffice, i na desktopu i u pregledaču, radi samo uz mrežu.
+
+**Čiji posao staje bez mreže i koliko dugo.** Posao **igrača**, korisnika koji je rezervisao termin. Signala nema ili je slab baš tamo gde je teren: sportske hale sa podzemnim nivoima, balon-hale, tereni na obodu grada. Prekid traje od nekoliko minuta (ulazak u halu) do nekoliko sati (ceo termin i povratak).
+
+**Šta tada mora da vidi i uradi.**
+- da vidi detalj svoje rezervacije: teren, adresu, vreme, cenu, stanje i telefon objekta, da bi stigao i pokazao rezervaciju na ulazu;
+- da vidi terene koje je ranije gledao i svoje omiljene terene;
+- da otkaže rezervaciju kada shvati da ne stiže;
+- da odmah posle igre oceni teren i doda ga u omiljene, dok je još na terenu.
+
+**Koliko uređaja menja iste podatke.** Svoje omiljene i ocene igrač menja sa jednog telefona, a ponekad i sa drugog uređaja. Rezervaciju istovremeno menjaju dve strane: igrač sa telefona i vlasnik objekta iz backoffice-a (potvrda, odbijanje, otkazivanje). Zato sukob iz stavke 3 nastaje između igrača i vlasnika.
+
+**Zašto nije izabran backoffice.** Vlasnik radi iz kancelarije ili sa recepcije, gde je internet stabilan. Njegove glavne odluke (potvrda rezervacije, blokada termina, radno vreme) zavise od zauzetosti terena o kojoj odlučuje server, pa ne smeju da se donose nad starim podacima. Potvrda bez mreže bi mogla da potvrdi termin koji je u međuvremenu blokiran. Pored toga, naš backoffice je u KT2 rađen prvenstveno za pregledač, a pregledač po zadatku ionako radi samo uz mrežu.
+
+**Šta bi se u kodu promenilo da je izabran backoffice.** Lokalna baza (drift) i red operacija bi bili u `apps/backoffice` (desktop), nad kalendarom rezervacija i promenama stanja; server, ključ i pravilo sukoba ostaju isti, jer zavise samo od operacije, a ne od klijenta.
+
+**Odbačeno.** *Backoffice na desktopu.* Obrazloženo iznad. *Oba klijenta bez mreže.* Dupli posao za istu garanciju, a zadatak traži jedan.
+
+## 2. Koji ekrani rade bez mreže, a koji samo uz mrežu
+
+**Odluka.**
+
+| Ekran | Bez mreže | Izvor podataka |
+| ----- | --------- | -------------- |
+| Lista terena (pregled) i detalj terena | da | lokalna baza |
+| Moje rezervacije (pregled) i detalj rezervacije | da | lokalna baza |
+| Omiljeni tereni | da | lokalna baza |
+| Ocena terena | da (upis kroz red) | lokalna baza + red |
+| Slobodni termini i nova rezervacija | **samo uz mrežu** | server |
+| Prijava | samo uz mrežu | server |
+
+Bez mreže ekrani koji rade samo uz mrežu kažu „Za ovo je potrebna veza sa serverom“ i nude ponovni pokušaj, a ne ostaju u učitavanju.
+
+**Obrazloženje.** Slobodni termini zastarevaju za nekoliko sekundi, a rezervaciju odobrava server (stavka 2), pa bi njihov prikaz bez mreže obećavao nešto što ne važi.
+
+**Odbačeno.** *Keširani slobodni termini uz upozorenje.* Korisnik bi birao termin koji je možda već zauzet, a rezervacija bez mreže ionako nije dozvoljena.
+
+## 3. Šta se čuva na uređaju, u kom obliku i koliko unapred
+
+**Odluka.** SQLite preko drift-a, u tabelama sa kolonama (ne JSON tekst), svaki red sa korisnikom kome pripada:
+- **tereni** iz poslednjeg osvežavanja liste i svaki otvoren detalj;
+- **moje rezervacije:** sve buduće i završene iz poslednjih 30 dana (da bi mogle da se ocene);
+- **omiljeni tereni** prijavljenog korisnika;
+- **red operacija** (odluka 7) i **odbijene operacije** (odluka 10);
+- **podaci o sinhronizaciji:** vreme poslednjeg uspešnog osvežavanja i razlog poslednjeg neuspeha, po ekranu.
+
+Sesija (token i korisnik) ostaje u `session_storage` iz KT2, ne u lokalnoj bazi.
+
+**Odbačeno.** *Čuvanje celih JSON odgovora kao teksta.* Jednostavnije za upis, ali ekran ne može da filtrira ni da dobije tok promena jednog reda.
+
+## 4. Šta se briše pri odjavi i isteku prijave
+
+**Odluka.**
+- **Odjava**, i ona bez mreže: briše se token, tereni, rezervacije, omiljeni i podaci o sinhronizaciji te prijave. **Red operacija i odbijene operacije ostaju**, vezani za korisnika koji ih je napravio.
+- Ako u redu ima operacija, odjava pre potvrde kaže: „Imate N izmena koje još nisu poslate. Biće poslate kada se ponovo prijavite na ovom uređaju.“
+- **Istek prijave** (`401 token_expired`): isto kao odjava, uz poruku da je prijava istekla. Red staje i čeka da se **isti korisnik** ponovo prijavi.
+- Drugi korisnik prijavljen na istom uređaju ne vidi tuđe podatke ni tuđe operacije, i red ih ne šalje u njegovo ime.
+
+**Odbačeno.** *Odjava šalje red pre odjave.* Bez mreže to nije moguće, pa bi odjava čekala neograničeno. *Brisanje reda pri odjavi.* Korisnik bi tiho izgubio izmene, a to zadatak zabranjuje.
+
+## 5. Koje operacije rade bez mreže, a koje ne smeju
+
+**Odluka.** Bez mreže rade:
+- dodavanje i uklanjanje terena iz omiljenih;
+- ocena terena posle završene rezervacije;
+- otkazivanje svoje rezervacije.
+
+Bez mreže **ne sme**:
+- nova rezervacija: zauzima termin o kome odlučuje server, a dva igrača bez mreže bi „dobila“ isti termin;
+- prijava i promena podataka naloga.
+
+**Odbačeno.** *Nova rezervacija bez mreže kao „zahtev na čekanju“.* Korisnik bi otišao na teren misleći da ima termin koji je server kasnije dao nekom drugom.
+
+## 6. Čije vreme važi
+
+**Odluka.** Važi **vreme kada je operacija stigla na server**. Vreme nastanka na uređaju se čuva u redu samo da bi ga korisnik video („otkazano u 14:05, čeka slanje“).
+
+Za otkazivanje to znači: ako operacija stigne na server kasnije od 5 sati pre početka, server je odbija sa `422 cancellation_deadline_expired`, a korisnik to vidi kao odbijenu operaciju (odluka 10).
+
+**Obrazloženje.** Rok za otkazivanje štiti vlasnika objekta. Vreme sa telefona igrača ne može da se proveri, jer igrač može da pomeri sat. Primer sa vežbi vreme sa uređaja prihvata samo od osoblja, iz istog razloga.
+
+**Odbačeno.** *Vreme nastanka na uređaju, uz granice (npr. najviše 12 sati unazad).* Pravednije za igrača koji je otkazao na vreme u hali bez signala, ali omogućava kasno otkazivanje pomeranjem sata.
+
+## 7. Kada red šalje i pravilo ponavljanja
+
+**Odluka.** Red šalje bez akcije korisnika:
+- odmah posle upisa operacije;
+- pri pokretanju aplikacije;
+- kada se veza vrati (prvo uspešno osvežavanje ili odgovor servera posle greške mreže);
+- po tajmeru, dok u redu ima operacija.
+
+Operacije se šalju jedna po jedna, redom kojim su nastale, i samo operacije prijavljenog korisnika.
+
+| Ishod pokušaja | Šta red radi |
+| -------------- | ------------ |
+| nema veze, istek vremena (10 s), `5xx`, `409 idempotency_key_in_use` | ponavlja posle 2 s, pa 4, 8, 16, 32 s, zatim svakih 60 s; ne odustaje |
+| `401` (istekla ili nevažeća prijava, deaktiviran nalog) | staje i čeka da se isti korisnik prijavi; operacija ostaje u redu |
+| ostali `4xx` (server je odbio) | operacija izlazi iz reda i upisuje se u odbijene (odluka 10) |
+| `2xx` | operacija izlazi iz reda; lokalna baza se osvežava sa servera |
+
+**Odbačeno.** *Odustajanje posle N pokušaja.* Operacija bi tiho nestala posle dužeg prekida, a to zadatak zabranjuje. *Stalni razmak od 5 s.* Bez potrebe opterećuje server i bateriju dok je server dugo nedostupan.
+
+## 8. Ključ operacije i koliko ga server pamti
+
+**Odluka.**
+- Ključ je UUID v4 koji nastaje **pri upisu operacije u red** i šalje se u zaglavlju `Idempotency-Key` uz svaki pokušaj.
+- Server pamti ključ po paru (korisnik, ključ), uz otisak zahteva (metoda, putanja i telo, SHA-256) i sačuvan odgovor.
+  - Isti ključ i isti otisak: server vraća sačuvan odgovor (uz zaglavlje `Idempotent-Replayed: true`) i ne pravi novi efekat.
+  - Isti ključ i drugi otisak: `422 idempotency_key_reused`.
+  - Zahtev sa istim ključem je još u obradi: `409 idempotency_key_in_use`, a red ponavlja kasnije.
+  - Odgovor `5xx` se ne pamti, pa sledeći pokušaj ponovo radi posao.
+- Server pamti ključ **7 dana**. Igrač može biti bez mreže i duže od dana (vikend na terenima van grada), a operacija koja je stigla na server, a čiji odgovor nije stigao do telefona, mora i tada da dobije isti odgovor.
+
+**Odbačeno.** *Ključ koji pravi server.* Klijent bez mreže ne može da ga dobije. *24 sata, kao u primeru.* Recepcija iz primera je bez mreže kratko, a igrač može biti duže.
+
+## 9. Pravilo sukoba i ista namera
+
+**Odluka.** **Važi prva izmena koja stigne na server.** Operacija nad rezervacijom nosi stanje koje je uređaj video kada je operacija napravljena. Server menja rezervaciju uslovnim upisom (`UPDATE … WHERE id = @id AND status = @from`, kao u KT2).
+- **Sukob:** igrač bez mreže otkaže rezervaciju „na čekanju“, a vlasnik je u međuvremenu **potvrdi**. Kada se veza vrati, otkazivanje se odbija sa `409 invalid_status_transition`, uz to ko je i kada promenio rezervaciju. Igrač je otkazao zato što vlasnik nije odgovarao, a sada ima potvrđen termin, pa odluku ponovo donosi on.
+- **Ista namera:** obe strane žele isti ishod. Igrač otkaže, a vlasnik je u međuvremenu odbio ili otkazao istu rezervaciju. Server vraća `200` sa trenutnim stanjem i ne beleži novu promenu; razlog i vreme ostaju od prve izmene.
+- Isto važi za omiljene: dodavanje već omiljenog i uklanjanje neomiljenog nisu greška.
+- Druga ocena iste rezervacije nije ista namera, nego greška `409 already_reviewed`, jer bi druga ocena tiho zamenila prvu.
+
+Posle sinhronizacije oba uređaja prikazuju stanje sa servera.
+
+**Odbačeno.** *Poslednja izmena važi.* Igrač bi otkazao termin koji je vlasnik upravo potvrdio, a da to nije znao. *Korisnik bira (spajanje).* Za stanje rezervacije nema smislenog spajanja dva ishoda, a vlasnik bi morao da čeka igrača.
+
+## 10. Gde korisnik vidi odbijanje i šta može dalje
+
+**Odluka.**
+- Odbijena operacija se upisuje u lokalnu tabelu odbijenih: šta je pokušano, razlog, ko je i kada promenio podatak (ako je sukob).
+- Dok postoji bar jedna odbijena operacija, iznad svih ekrana stoji obaveštenje „N izmena nije primenjeno“. Važi i posle gašenja aplikacije, i kada korisnik nije na ekranu te operacije.
+- Klik vodi na spisak odbijenih izmena sa razlogom, bez tehničkog teksta.
+- Korisnik može da otvori rezervaciju ili teren i ponovi radnju nad novim stanjem, ili da potvrdi da je video odbijanje, i ono nestaje.
+- Lokalno stanje se odmah vraća na stanje sa servera.
+
+**Odbačeno.** *Samo kratka poruka (SnackBar) u trenutku odbijanja.* Korisnik je često na drugom ekranu ili aplikacija nije otvorena kada se veza vrati, pa poruku ne bi video.
+
+## 11. Koje greške korisnik vidi, a koje red rešava sam
+
+**Odluka.**
+- **Red rešava sam:** nema veze, istek vremena i greške servera `5xx`. Korisnik vidi samo oznaku „čeka slanje“ uz operaciju i stanje veze u zaglavlju.
+- **Korisnik vidi:**
+  - odbijanje servera (`4xx`) sa razlogom (odluka 10);
+  - isteklu prijavu;
+  - „Nema veze sa serverom“ na ekranima koji rade samo uz mrežu.
+- Poruka uvek razlikuje „nema veze sa serverom“ od „server je odbio“, kao i u KT2 (`ServerUnreachableException` naspram greške domena).
+
+**Odbačeno.** *Poruka o grešci uz svaki neuspeli pokušaj slanja.* Bez mreže bi korisnik dobijao poruku na svakih nekoliko sekundi, a ne može ništa da uradi.
+
+## 12. Backoffice u pregledaču bez veze
+
+**Odluka.** Backoffice ostaje samo uz mrežu. U zaglavlju stoji oznaka veze, koja se menja kada zahtev ne uspe zbog mreže i kada sledeći uspe. Bez veze akcije su onemogućene, uz poruku „Nema veze sa serverom“.
+
+**Odbačeno.** *Samo poruka o grešci posle neuspele akcije.* Korisnik ne bi znao da veze nema dok nešto ne pokuša.
+
+## 13. Mogućnost uređaja kroz sopstveni plugin: lokacija
+
+**Odluka.** Plugin `plugins/terenzo_location` čita trenutnu lokaciju uređaja nativnim kodom: Kotlin (`LocationManager`) i Swift (`CoreLocation`). Veza je definisana Pigeon-om. Aplikacija ga koristi kroz port u zajedničkom paketu, da bi ređala terene po udaljenosti. Tereni zato dobijaju koordinate.
+- **Dozvola odbijena:** lista ostaje poređana kao do sada, uz poruku „Lokacija nije dozvoljena, tereni nisu poređani po udaljenosti“ i dugme za ponovno traženje dozvole.
+- **Platforma bez implementacije** (desktop, veb): poruka „Lokacija nije dostupna na ovom uređaju“, a ostatak aplikacije radi.
+
+**Obrazloženje.** Pretraga terena po lokaciji je deo teme od prijave (README, opis sistema).
+
+**Odbačeno.** *Paket `geolocator` sa pub.dev.* Zadatak ga ne računa. *Dodavanje rezervacije u kalendar uređaja.* Korisno, ali manje vezano za glavni posao teme; ostaje rezerva ako primer sa vežbi (tag `week-11`) bude koristio lokaciju.

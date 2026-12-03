@@ -160,10 +160,10 @@ Prava se pišu **jednom**, u `domain` (`canConfirmReservation`, `canCancelReserv
 
 ## 10. Šta pregledač ne dozvoljava (CORS)
 
-Backoffice u pregledaču radi na drugom poreklu (npr. `http://localhost:5000`) od servera (`http://localhost:8080`). Pregledač tada blokira odgovore servera ako server izričito ne dozvoli to poreklo, a pre zahteva sa `Authorization` zaglavljem ili `Content-Type: application/json` šalje *preflight* `OPTIONS`.
+Backoffice u pregledaču radi na drugom poreklu (`http://localhost:8081`) od servera (`http://localhost:8080`). Pregledač tada blokira odgovore servera ako server izričito ne dozvoli to poreklo, a pre zahteva sa `Authorization` zaglavljem ili `Content-Type: application/json` šalje *preflight* `OPTIONS`.
 
 **Odluka.**
-- Server odgovara na `OPTIONS` i dodaje `Access-Control-Allow-Origin` samo za porekla iz `CORS_ALLOWED_ORIGINS` u `.env` (u razvoju svaki `http://localhost:*`).
+- Server odgovara na `OPTIONS` i dodaje `Access-Control-Allow-Origin` samo za porekla sa tačnog spiska u promenljivoj `CORS_ORIGINS` u `.env` (porekla odvojena zarezom; podrazumevano i u `.env.example` je `http://localhost:8081`, port na kome se pokreće backoffice u pregledaču). Zahtev koji menja podatke (`POST`, `PUT`, `PATCH`, `DELETE`) sa porekla koje nije na spisku server odbija sa `403`, a uz svaki odgovor šalje `Vary: Origin`.
 - Dozvoljena zaglavlja: `Authorization`, `Content-Type`. Dozvoljene metode: `GET, POST, PATCH, PUT, DELETE, OPTIONS`.
 - Token ide u zaglavlju `Authorization`, **ne u kolačiću**, pa nema CSRF napada i ne treba `Access-Control-Allow-Credentials`.
 - `api_client` koristi `package:http` (bez `dart:io`), pa isti kod radi i u pregledaču.
