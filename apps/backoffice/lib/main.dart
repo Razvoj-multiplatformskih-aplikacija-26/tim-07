@@ -1,4 +1,5 @@
 import 'package:api_client/api_client.dart';
+import 'package:blocs/blocs.dart';
 import 'package:flutter/material.dart';
 import 'package:session_storage/session_storage.dart';
 
@@ -16,6 +17,8 @@ void main() {
       authRepository: HttpSessionRepository(api),
       statisticsRepository: HttpStatisticsRepository(api),
       userRepository: HttpUserRepository(api),
+      // Oznaka „nema veze“ u zaglavlju; nestaje kada server ponovo odgovori.
+      connection: ConnectionCubit(reachability: api.reachability, probe: api.ping),
     ),
   );
 }

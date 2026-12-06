@@ -33,10 +33,34 @@ final class ApiClient {
   final Duration timeout;
   final http.Client _http;
   final _expirations = StreamController<void>.broadcast();
+  final _reachability = StreamController<bool>.broadcast();
 
   /// Javlja kada server kaže da prijava ne važi (`token_expired`, `invalid_token`).
   /// Token je tada već obrisan; aplikacija vraća korisnika na prijavu.
   Stream<void> get expirations => _expirations.stream;
+
+  /// Da li je server dostupan: `true` posle svakog odgovora (i greške servera), `false` kada odgovora nema.
+  /// Aplikacija po tome pokazuje „nema veze“ (T91).
+  Stream<bool> get reachability => _reachability.stream;
+
+  /// Pita server da li radi (`/health`) i javlja ishod kroz [reachability]. Ne baca izuzetak.
+  Future<bool> ping() async {
+    try {
+      await _http.get(_uri(ApiPaths.health, null)).timeout(timeout);
+      _reachable(true);
+      return true;
+    } on http.ClientException {
+      _reachable(false);
+      return false;
+    } on TimeoutException {
+      _reachable(false);
+      return false;
+    }
+  }
+
+  void _reachable(bool value) {
+    if (!_reachability.isClosed) _reachability.add(value);
+  }
 
   Future<Object?> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
@@ -85,6 +109,7 @@ final class ApiClient {
   void close() {
     _http.close();
     _expirations.close();
+    _reachability.close();
   }
 
   Uri _uri(String path, Map<String, String>? query) {
@@ -137,10 +162,13 @@ final class ApiClient {
           .then(http.Response.fromStream)
           .timeout(timeout);
     } on http.ClientException {
+      _reachable(false);
       throw const ServerUnreachableException();
     } on TimeoutException {
+      _reachable(false);
       throw const ServerUnreachableException();
     }
+    _reachable(true);
 
     return (
       body: await _answer(response, sentToken: token != null),

@@ -26,6 +26,9 @@ class BackofficeApp extends StatefulWidget {
   final UserAdministrationRepository? userRepository;
   final AppUser? owner;
 
+  /// Dostupnost servera za oznaku „nema veze“ u zaglavlju. Bez nje (demo, testovi) oznake nema.
+  final ConnectionCubit? connection;
+
   const BackofficeApp({
     super.key,
     required this.repository,
@@ -36,6 +39,7 @@ class BackofficeApp extends StatefulWidget {
     this.statisticsRepository,
     this.userRepository,
     this.owner,
+    this.connection,
   }) : assert(authRepository != null || owner != null),
        assert(
          searchRepository != null || repository is ReservationSearchRepository,
@@ -54,6 +58,7 @@ class _BackofficeAppState extends State<BackofficeApp> {
     reservations:
         widget.searchRepository ?? widget.repository as ReservationSearchRepository,
   );
+  late final ConnectionCubit _connection = widget.connection ?? ConnectionCubit.alwaysOnline();
   late final ReservationSelectionBloc _selection = ReservationSelectionBloc();
   late final DirectoryCubit _directory = DirectoryCubit(
     fieldRepository: widget.fieldRepository,
@@ -80,6 +85,7 @@ class _BackofficeAppState extends State<BackofficeApp> {
   @override
   void dispose() {
     _auth?.close();
+    _connection.close();
     _directory.close();
     _selection.close();
     _reservations.close();
@@ -174,6 +180,7 @@ class _BackofficeAppState extends State<BackofficeApp> {
           BlocProvider.value(value: _list),
           BlocProvider.value(value: _selection),
           BlocProvider.value(value: _directory),
+          BlocProvider.value(value: _connection),
           if (auth != null) BlocProvider.value(value: auth),
         ],
         child: MaterialApp(
