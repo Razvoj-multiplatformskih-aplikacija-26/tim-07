@@ -17,6 +17,8 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.PluginRegistry
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 /**
  * Čita trenutnu lokaciju kroz `LocationManager`, bez biblioteka sa pub.dev ili Google Play servisa.
@@ -66,7 +68,13 @@ class TerenzoLocationPlugin :
         answerAll(unavailable())
     }
 
-    override fun currentLocation(callback: (Result<NativeLocation>) -> Unit) {
+    // Pigeon poziva ovu funkciju na glavnoj niti; nativni tok ispod radi sa povratnim pozivima.
+    override suspend fun currentLocation(): NativeLocation =
+        suspendCancellableCoroutine { continuation ->
+            locate { result -> if (continuation.isActive) continuation.resume(result.getOrThrow()) }
+        }
+
+    private fun locate(callback: (Result<NativeLocation>) -> Unit) {
         val context = context
         if (context == null) {
             callback(Result.success(unavailable()))

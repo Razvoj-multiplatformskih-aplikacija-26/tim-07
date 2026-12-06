@@ -27,7 +27,14 @@ public class TerenzoLocationPlugin: NSObject, FlutterPlugin, LocationHostApi, CL
     manager.desiredAccuracy = kCLLocationAccuracyKilometer
   }
 
-  func currentLocation(completion: @escaping (Result<NativeLocation, Error>) -> Void) {
+  // Pigeon poziva ovu funkciju na glavnoj niti; tok ispod radi sa povratnim pozivima.
+  func currentLocation() async throws -> NativeLocation {
+    try await withCheckedThrowingContinuation { continuation in
+      locate { continuation.resume(with: $0) }
+    }
+  }
+
+  private func locate(completion: @escaping (Result<NativeLocation, Error>) -> Void) {
     DispatchQueue.main.async {
       switch self.manager.authorizationStatus {
       case .denied, .restricted:
