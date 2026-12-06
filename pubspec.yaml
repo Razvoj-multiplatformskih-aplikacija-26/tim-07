@@ -14,6 +14,7 @@ workspace:
   - packages/messages
   - packages/api_client
   - packages/session_storage
+  - plugins/terenzo_location
   - apps/server
 
 # Lokalna baza (drift) na Windows-u koristi sistemski winsqlite3.dll, pa testovi baze rade i tamo gde politika

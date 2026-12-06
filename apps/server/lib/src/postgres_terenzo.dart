@@ -229,6 +229,12 @@ final class PostgresTerenzo
   @override
   Future<SportsField?> getFieldById(FieldId id) => _store.field(id);
 
+  Future<Set<FieldId>> getFavoriteFieldIds(UserId userId) => _store.favoriteFieldIds(userId);
+
+  Future<void> addFavorite(UserId userId, FieldId fieldId) => _store.addFavorite(userId, fieldId);
+
+  Future<void> removeFavorite(UserId userId, FieldId fieldId) => _store.removeFavorite(userId, fieldId);
+
   @override
   Future<SportsField> createField({
     required UserId ownerId,

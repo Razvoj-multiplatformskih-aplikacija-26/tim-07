@@ -894,6 +894,118 @@ void main() {
     });
   });
 
+  group('omiljeni tereni', () {
+    Future<http.Response> put(String token, int field, {String? key}) => http.put(
+      base.replace(path: ApiPaths.favorite(field)),
+      headers: {...as(token), ApiHeaders.idempotencyKey: ?key},
+    );
+
+    Future<http.Response> remove(String token, int field, {String? key}) => http.delete(
+      base.replace(path: ApiPaths.favorite(field)),
+      headers: {...as(token), ApiHeaders.idempotencyKey: ?key},
+    );
+
+    Future<List<int>> favoritesOf(String token) async {
+      final answer = await http.get(base.replace(path: ApiPaths.favorites), headers: as(token));
+      expect(answer.statusCode, 200);
+      return FavoritesDto.fromJson(jsonDecode(answer.body) as Map<String, Object?>).fieldIds;
+    }
+
+    Future<int> rowsOf(String email, int field) async =>
+        (await database.execute(
+              Sql.named(
+                'SELECT count(*) FROM favorite_fields f JOIN users u ON u.id = f.user_id '
+                'WHERE u.email = @email AND f.field_id = @field',
+              ),
+              parameters: {'email': email, 'field': field},
+            )).single[0]!
+            as int;
+
+    test('seed gives korisnik1 two favorites and each user reads only their own', () async {
+      final ana = await logIn('korisnik1@terenzo.rs');
+      final marko = await logIn('korisnik2@terenzo.rs');
+      final jelena = await logIn('korisnik3@terenzo.rs');
+
+      expect(await favoritesOf(ana), unorderedEquals([await fieldId('Arena Fudbal'), await fieldId('Tenis Centar')]));
+      expect(await favoritesOf(marko), [await fieldId('Basket Park')]);
+      expect(await favoritesOf(jelena), isEmpty);
+    });
+
+    test('adding and removing change only the caller; adding twice and removing twice are not errors', () async {
+      final token = await logIn('test8@terenzo.rs');
+      final other = await logIn('test9@terenzo.rs');
+      final arena = await fieldId('Arena Fudbal');
+      final basket = await fieldId('Basket Park');
+
+      final added = await put(token, arena);
+      final addedAgain = await put(token, arena);
+      await put(token, basket);
+      final removed = await remove(token, basket);
+      final removedAgain = await remove(token, basket);
+
+      expect([added.statusCode, addedAgain.statusCode, removed.statusCode, removedAgain.statusCode], [
+        204,
+        204,
+        204,
+        204,
+      ]);
+      expect(await favoritesOf(token), [arena]);
+      expect(await rowsOf('test8@terenzo.rs', arena), 1);
+      expect(await favoritesOf(other), isEmpty);
+    });
+
+    test('a request needs a sign-in and a field the user may see', () async {
+      final token = await logIn('test8@terenzo.rs');
+      final owner = await logIn('vlasnik1@terenzo.rs');
+      final created = await http.post(
+        base.replace(path: ApiPaths.fields),
+        headers: as(owner),
+        body: jsonEncode(
+          SaveFieldRequestDto(
+            name: 'Teren za omiljene',
+            description: 'Čeka odobrenje',
+            sport: 'football',
+            address: 'Knez Mihailova 1',
+            city: 'Beograd',
+            pricePerHour: 2000,
+            contactPhone: '0601234567',
+            confirmationMode: 'manual',
+          ).toJson(),
+        ),
+      );
+      expect(created.statusCode, 201);
+      final awaiting = FieldDto.fromJson(jsonDecode(created.body) as Map<String, Object?>).id;
+
+      final guest = await http.get(base.replace(path: ApiPaths.favorites));
+      final guestAdds = await http.put(base.replace(path: ApiPaths.favorite(1)));
+      final hidden = await put(token, awaiting);
+      final missing = await put(token, 999999);
+      final malformed = await http.put(base.replace(path: '${ApiPaths.favorites}/abc'), headers: as(token));
+
+      expect([guest.statusCode, guestAdds.statusCode], [401, 401]);
+      expect((hidden.statusCode, codeOf(hidden)), (404, ErrorCodes.notFound));
+      expect((missing.statusCode, codeOf(missing)), (404, ErrorCodes.notFound));
+      expect(malformed.statusCode, 400);
+      expect(await rowsOf('test8@terenzo.rs', awaiting), 0);
+    });
+
+    test('a repeated request with the same key gets the first answer and makes one row', () async {
+      final token = await logIn('test10@terenzo.rs');
+      final tennis = await fieldId('Tenis Centar');
+
+      final first = await put(token, tennis, key: 'favorite-add-1');
+      final repeated = await put(token, tennis, key: 'favorite-add-1');
+      final reused = await put(token, await fieldId('Basket Park'), key: 'favorite-add-1');
+
+      expect([first.statusCode, repeated.statusCode], [204, 204]);
+      expect(repeated.headers['idempotent-replayed'], 'true');
+      expect(first.headers['idempotent-replayed'], isNull);
+      expect((reused.statusCode, codeOf(reused)), (422, ErrorCodes.idempotencyKeyReused));
+      expect(await rowsOf('test10@terenzo.rs', tennis), 1);
+      expect(await favoritesOf(token), [tennis]);
+    });
+  });
+
   group('ocena terena posle završene rezervacije', () {
     Future<int> playedBy(String email, int daysAgo, {String status = 'completed'}) async {
       final start = day(-daysAgo, 10);

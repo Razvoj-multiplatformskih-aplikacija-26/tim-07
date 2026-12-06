@@ -97,6 +97,14 @@ Handler buildHandler(
     // (od 24 do 5 sati pre početka).
     ..post('${ApiPaths.reservations}/:id/check-in', signedIn(once(handlers.checkIn)))
     ..post('${ApiPaths.reservations}/:id/rating', signedIn(once(handlers.rateField)))
+    // ---- Omiljeni tereni (traže prijavu; svako vidi i menja samo svoje) ----
+    // Oznake terena koje je prijavljeni korisnik dodao u omiljene.
+    ..get(ApiPaths.favorites, signedIn(handlers.favorites))
+    // Dodavanje u omiljene. Idempotentno: već omiljen teren nije greška. Prolazi kroz
+    // `once`, kao i ostale operacije koje red šalje bez mreže.
+    ..put('${ApiPaths.favorites}/:id', signedIn(once(handlers.addFavorite)))
+    // Uklanjanje iz omiljenih. Idempotentno: neomiljen teren nije greška.
+    ..delete('${ApiPaths.favorites}/:id', signedIn(once(handlers.removeFavorite)))
     // ---- Statistika i nalozi ----
     // Zauzetost terena za nedelju ili mesec. Vlasnik za svoje terene, administrator za sve.
     ..get(ApiPaths.stats, signedIn(handlers.statistics))

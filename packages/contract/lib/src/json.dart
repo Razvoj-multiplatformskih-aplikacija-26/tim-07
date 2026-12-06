@@ -15,6 +15,21 @@ List<Map<String, Object?>> jsonObjects(Map<String, Object?> json, String key) =>
       _ => throw FormatException('Expected "$key" to be a list', json),
     };
 
+List<int> jsonInts(Map<String, Object?> json, String key) =>
+    switch (json[key]) {
+      final List<Object?> list => [
+        for (final item in list)
+          switch (item) {
+            final int value => value,
+            _ => throw FormatException(
+              'Expected "$key" to hold integers',
+              json,
+            ),
+          },
+      ],
+      _ => throw FormatException('Expected "$key" to be a list', json),
+    };
+
 List<String> jsonStrings(Map<String, Object?> json, String key) =>
     switch (json[key]) {
       final List<Object?> list => [
