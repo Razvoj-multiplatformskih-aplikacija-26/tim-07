@@ -9,6 +9,7 @@ import '../actions/reservation_cancel.dart';
 import '../auth/current_user.dart';
 import '../fields/field_names.dart';
 import '../text/reservation_texts.dart';
+import '../widgets/reservation_status_chip.dart';
 import 'message_screen.dart';
 
 /// Detalj jedne rezervacije na posebnom ekranu (/reservations/:id).
@@ -91,7 +92,6 @@ class ReservationDetailsScreen extends StatelessWidget {
     }
 
     final theme = Theme.of(context);
-    final status = reservation.status;
     final cancellationError = validateCancellation(
       reservation: reservation,
       now: DateTime.now(),
@@ -109,15 +109,7 @@ class ReservationDetailsScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: Chip(
-              avatar: Icon(switch (status) {
-                ReservationStatus.cancelled => Icons.cancel_outlined,
-                ReservationStatus.completed => Icons.check_circle_outline,
-                ReservationStatus.confirmed => Icons.event_available,
-                ReservationStatus.pending => Icons.schedule,
-              }, size: 18),
-              label: Text(statusLabel(status)),
-            ),
+            child: ReservationStatusChip(reservation: reservation),
           ),
           const SizedBox(height: 16),
           _DetailRow(
@@ -184,7 +176,8 @@ class ReservationDetailsScreen extends StatelessWidget {
               },
             ),
           ],
-          if (reservation.isActive) ...[
+          if (reservation.isActive &&
+              !cancellationWaiting(context, reservation.id)) ...[
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: cancellationError == null

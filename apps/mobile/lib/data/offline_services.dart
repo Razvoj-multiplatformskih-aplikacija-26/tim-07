@@ -65,8 +65,9 @@ final class OfflineServices {
     );
   }
 
-  /// U memoriji, bez baze i servera: testovi i demo režim. Operacije se "šalju" uspešno.
-  factory OfflineServices.inMemory() {
+  /// U memoriji, bez baze i servera: testovi i demo režim. Operacije se "šalju" odmah, a otkazivanje se primenjuje
+  /// na [reservations], ako su dati.
+  factory OfflineServices.inMemory({ReservationRepository? reservations}) {
     late OfflineServices services;
     UserId? currentUser() => services.user;
     return services = OfflineServices(
@@ -74,7 +75,7 @@ final class OfflineServices {
       reservations: InMemoryMyReservationsFeed(load: () async => const []),
       favorites: InMemoryFavoritesFeed(load: () async => const {}),
       queue: InMemoryOperationQueue(
-        sender: const _DeliveringSender(),
+        sender: _DeliveringSender(reservations),
         currentUser: currentUser,
       ),
     );
@@ -82,11 +83,24 @@ final class OfflineServices {
 }
 
 final class _DeliveringSender implements OperationSender {
-  const _DeliveringSender();
+  const _DeliveringSender(this._reservations);
+
+  final ReservationRepository? _reservations;
 
   @override
   Future<SendOutcome> send(
     OfflineOperation operation, {
     required String idempotencyKey,
-  }) async => const Delivered();
+  }) async {
+    final reservations = _reservations;
+    if (operation case CancelOwnReservation(:final reservationId)
+        when reservations != null) {
+      try {
+        await reservations.cancelReservation(reservationId);
+      } on Object catch (error) {
+        return RefusedByServer(error);
+      }
+    }
+    return const Delivered();
+  }
 }

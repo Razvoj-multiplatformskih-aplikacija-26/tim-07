@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:messages/messages.dart';
 
+import '../widgets/reservation_status_chip.dart';
 import '../actions/reservation_cancel.dart';
 import '../auth/current_user.dart';
 import '../fields/field_names.dart';
@@ -181,7 +182,6 @@ class _ReservationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final status = reservation.status;
     final isActive = reservation.isActive;
     final cancellationError = validateCancellation(
       reservation: reservation,
@@ -227,16 +227,8 @@ class _ReservationCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Chip(
-                avatar: Icon(switch (status) {
-                  ReservationStatus.cancelled => Icons.cancel_outlined,
-                  ReservationStatus.completed => Icons.check_circle_outline,
-                  ReservationStatus.confirmed => Icons.event_available,
-                  ReservationStatus.pending => Icons.schedule,
-                }, size: 18),
-                label: Text(statusLabel(status)),
-              ),
-              if (isActive) ...[
+              ReservationStatusChip(reservation: reservation),
+              if (isActive && !cancellationWaiting(context, reservation.id)) ...[
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: cancellationError == null

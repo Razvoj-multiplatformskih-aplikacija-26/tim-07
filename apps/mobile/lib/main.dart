@@ -90,7 +90,8 @@ class _MyAppState extends State<MyApp> {
   )..add(const FieldsRequested());
 
   late final OfflineServices _offline =
-      widget.offline ?? OfflineServices.inMemory();
+      widget.offline ??
+      OfflineServices.inMemory(reservations: widget.repository);
 
   late final FavoritesBloc _favorites = FavoritesBloc(
     feed: _offline.favorites,
@@ -102,6 +103,17 @@ class _MyAppState extends State<MyApp> {
     queue: _offline.queue,
     nudge: _offline.runner.nudge,
   );
+
+  late final ReservationCancellationBloc _cancellations =
+      ReservationCancellationBloc(
+        queue: _offline.queue,
+        nudge: _offline.runner.nudge,
+        // Otkazivanje je stiglo na server: rezervacije se ponovo čitaju sa servera.
+        onDelivered: () async {
+          final user = _auth.state.user;
+          if (user != null) _reservations.add(UserReservationsRequested(user.id));
+        },
+      );
 
   late final AuthRefresh _refresh = AuthRefresh(_auth.stream);
 
@@ -119,6 +131,7 @@ class _MyAppState extends State<MyApp> {
     _fields.close();
     _favorites.close();
     _ratings.close();
+    _cancellations.close();
     _offline.runner.stop();
     _auth.close();
     super.dispose();
@@ -134,6 +147,7 @@ class _MyAppState extends State<MyApp> {
       _offline.user = user.id;
       _favorites.add(const FavoritesStarted());
       _ratings.add(const FieldRatingStarted());
+      _cancellations.add(const ReservationCancellationStarted());
       _offline.runner.start();
     } else if (state is! AuthUnknown && state is! AuthSigningIn) {
       _reservations.add(const ReservationsCleared());
@@ -141,6 +155,7 @@ class _MyAppState extends State<MyApp> {
       _offline.user = null;
       _favorites.add(const FavoritesCleared());
       _ratings.add(const FieldRatingCleared());
+      _cancellations.add(const ReservationCancellationCleared());
     }
   }
 
@@ -184,6 +199,7 @@ class _MyAppState extends State<MyApp> {
           BlocProvider.value(value: _fields),
           BlocProvider.value(value: _favorites),
           BlocProvider.value(value: _ratings),
+          BlocProvider.value(value: _cancellations),
         ],
         child: MultiBlocListener(
           listeners: [

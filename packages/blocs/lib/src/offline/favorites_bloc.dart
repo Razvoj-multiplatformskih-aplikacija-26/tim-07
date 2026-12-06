@@ -98,8 +98,12 @@ final class FavoritesBloc extends Bloc<FavoritesEvent, FavoritesState> {
       add(const _FavoritesChanged());
     });
     _queueSubscription = queue.watchQueue().listen((queued) {
+      final delivered = _waitingFavorites(_queued).difference(_favoriteKeys(queued));
       _queued = queued;
       add(const _FavoritesChanged());
+      // Operacija koja je izašla iz reda bez odbijanja je stigla na server: stanje se čita sa servera, da ekran
+      // ne bi pokazao staro dok ne stigne sledeće osvežavanje.
+      if (delivered.isNotEmpty) unawaited(_refresh());
     });
     await _refresh();
   }
@@ -130,6 +134,17 @@ final class FavoritesBloc extends Bloc<FavoritesEvent, FavoritesState> {
     await queue.enqueue(operation);
     unawaited(nudge().catchError((Object _) {}));
   }
+
+  static Set<String> _waitingFavorites(List<QueuedOperation> queued) => {
+    for (final operation in queued)
+      if (operation.isWaiting && (operation.operation is AddFavorite || operation.operation is RemoveFavorite))
+        operation.key,
+  };
+
+  static Set<String> _favoriteKeys(List<QueuedOperation> queued) => {
+    for (final operation in queued)
+      if (operation.operation is AddFavorite || operation.operation is RemoveFavorite) operation.key,
+  };
 
   FavoritesState _combine() {
     final favorites = {...?_stored?.value};

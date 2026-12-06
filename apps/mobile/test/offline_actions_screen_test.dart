@@ -125,4 +125,28 @@ void main() {
 
     expect(find.text('Oceni teren'), findsNothing);
   });
+
+  testWidgets(
+    'otkazivanje bez mreže: rezervacija se odmah prikazuje kao otkazana uz „Čeka slanje“',
+    (tester) async {
+      await pumpApp(tester, location: '/reservations/1');
+      expect(find.text('Otkaži rezervaciju'), findsOneWidget);
+
+      await tester.tap(find.text('Otkaži rezervaciju'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Da, otkaži'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Čeka slanje.'), findsOneWidget);
+      expect(find.text('Otkaži rezervaciju'), findsNothing);
+      expect(
+        sender.sent.single.$1,
+        isA<CancelOwnReservation>().having(
+          (operation) => operation.reservationId,
+          'rezervacija',
+          const ReservationId(1),
+        ),
+      );
+    },
+  );
 }

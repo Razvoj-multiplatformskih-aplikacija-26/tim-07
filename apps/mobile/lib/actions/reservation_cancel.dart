@@ -12,7 +12,7 @@ Future<void> cancelReservationWithConfirmation(
   Reservation reservation,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
-  final bloc = context.read<ReservationBloc>();
+  final bloc = context.read<ReservationCancellationBloc>();
 
   final error = validateCancellation(
     reservation: reservation,
@@ -47,5 +47,5 @@ Future<void> cancelReservationWithConfirmation(
     return;
   }
 
-  bloc.add(ReservationCancelRequested(reservation.id));
+  bloc.add(ReservationCancellationRequested(reservation));
 }
