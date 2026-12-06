@@ -16,6 +16,18 @@ const noServerConnectionMessage = 'Nema veze sa serverom';
 const noServerConnectionHint = 'Izmene sada ne mogu da se pošalju. Proveravamo vezu i javićemo kada se vrati.';
 const noRejectedChangesMessage = 'Nema izmena koje server nije prihvatio.';
 
+String unsentChangesMessage(int count) {
+  final one = count % 10 == 1 && count % 100 != 11;
+  final few = count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14);
+  final changes = one
+      ? '$count izmenu koja još nije poslata'
+      : few
+      ? '$count izmene koje još nisu poslate'
+      : '$count izmena koje još nisu poslate';
+  final later = one ? 'Biće poslata' : 'Biće poslate';
+  return 'Imate $changes. $later kada se ponovo prijavite na ovom uređaju.';
+}
+
 String notAppliedMessage(int count) => switch (count) {
   1 => '1 izmena nije primenjena',
   _ => '$count izmena nije primenjeno',

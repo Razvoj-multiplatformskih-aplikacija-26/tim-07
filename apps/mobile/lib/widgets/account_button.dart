@@ -1,7 +1,9 @@
 import 'package:blocs/blocs.dart';
+import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:messages/messages.dart';
 
 import '../navigation/app_router.dart';
 
@@ -17,32 +19,7 @@ class AccountButton extends StatelessWidget {
         final user = state.user;
 
         if (user != null) {
-          return PopupMenuButton<String>(
-            tooltip: 'Nalog',
-            icon: const Icon(Icons.account_circle_outlined),
-            onSelected: (_) {
-              // Posle odjave se ne ostaje na zaštićenom ekranu.
-              context.go('/');
-              context.read<AuthBloc>().add(const AuthLogoutRequested());
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem<String>(
-                enabled: false,
-                child: ListTile(
-                  leading: const Icon(Icons.person_outline),
-                  title: Text(user.fullName),
-                  subtitle: Text(user.email),
-                ),
-              ),
-              const PopupMenuItem<String>(
-                value: 'logout',
-                child: ListTile(
-                  leading: Icon(Icons.logout),
-                  title: Text('Odjavi se'),
-                ),
-              ),
-            ],
-          );
+          return _AccountMenu(key: ValueKey(user.id), user: user);
         }
 
         if (state is AuthUnknown) return const SizedBox.shrink();
@@ -56,5 +33,82 @@ class AccountButton extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+class _AccountMenu extends StatefulWidget {
+  final AppUser user;
+
+  const _AccountMenu({super.key, required this.user});
+
+  @override
+  State<_AccountMenu> createState() => _AccountMenuState();
+}
+
+class _AccountMenuState extends State<_AccountMenu> {
+  late final Stream<List<QueuedOperation>> _queue = context
+      .read<OperationQueue>()
+      .watchQueue();
+
+  @override
+  Widget build(BuildContext context) {
+    final user = widget.user;
+    return StreamBuilder<List<QueuedOperation>>(
+      stream: _queue,
+      builder: (context, snapshot) {
+        final unsent = [
+          for (final operation in snapshot.data ?? const <QueuedOperation>[])
+            if (operation.isWaiting) operation,
+        ].length;
+        return PopupMenuButton<String>(
+          tooltip: 'Nalog',
+          icon: const Icon(Icons.account_circle_outlined),
+          onSelected: (_) => _logOut(unsent),
+          itemBuilder: (_) => [
+            PopupMenuItem<String>(
+              enabled: false,
+              child: ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(user.fullName),
+                subtitle: Text(user.email),
+              ),
+            ),
+            const PopupMenuItem<String>(
+              value: 'logout',
+              child: ListTile(
+                leading: Icon(Icons.logout),
+                title: Text('Odjavi se'),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _logOut(int unsent) async {
+    if (unsent > 0) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Odjava'),
+          content: Text(unsentChangesMessage(unsent)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Ostani prijavljen'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Odjavi se'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    if (!mounted) return;
+    context.go('/');
+    context.read<AuthBloc>().add(const AuthLogoutRequested());
   }
 }

@@ -115,6 +115,22 @@ void main() {
       );
     });
   });
+
+  group('odjava sa neposlatim izmenama', () {
+    test('broj izmena je u pravom padežu', () {
+      expect(
+        unsentChangesMessage(1),
+        'Imate 1 izmenu koja još nije poslata. Biće poslata kada se ponovo prijavite na ovom uređaju.',
+      );
+      expect(
+        unsentChangesMessage(3),
+        'Imate 3 izmene koje još nisu poslate. Biće poslate kada se ponovo prijavite na ovom uređaju.',
+      );
+      expect(unsentChangesMessage(5), startsWith('Imate 5 izmena koje još nisu poslate.'));
+      expect(unsentChangesMessage(12), startsWith('Imate 12 izmena koje'));
+      expect(unsentChangesMessage(21), startsWith('Imate 21 izmenu koja'));
+    });
+  });
 }
 
 String _codeOf(FieldRatingError error) => switch (error) {

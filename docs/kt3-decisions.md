@@ -68,6 +68,8 @@ Token ostaje u `session_storage` iz KT2, ne u lokalnoj bazi. Uz njega se u lokal
 - **Istek prijave** (`401 token_expired`): isto kao odjava, uz poruku da je prijava istekla. Red staje i čeka da se **isti korisnik** ponovo prijavi.
 - Drugi korisnik prijavljen na istom uređaju ne vidi tuđe podatke ni tuđe operacije, i red ih ne šalje u njegovo ime.
 
+**Implementacija (T80).** Kada se prijavljeni korisnik odjavi ili mu prijava istekne, aplikacija zove `clear` na sva tri feed-a (tereni, rezervacije, omiljeni, sa podacima o sinhronizaciji), pa ponovo učitava javni katalog. Red se ne dira. Meni naloga stalno prati red, pa odjava sa operacijama koje čekaju prvo pita, uz poruku `unsentChangesMessage` (sa padežom za broj izmena), i nudi „Ostani prijavljen“. Kada se isti korisnik ponovo prijavi, red kreće sam i šalje njegove operacije.
+
 **Odbačeno.** *Odjava šalje red pre odjave.* Bez mreže to nije moguće, pa bi odjava čekala neograničeno. *Brisanje reda pri odjavi.* Korisnik bi tiho izgubio izmene, a to zadatak zabranjuje.
 
 ## 5. Koje operacije rade bez mreže, a koje ne smeju
