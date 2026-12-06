@@ -283,3 +283,99 @@ Klijenti više ne nose ove podatke: mobilna aplikacija i backoffice čitaju sve 
 | `packages/messages` | poruka za korisnika iz koda greške, ista za klijent i server |
 | `packages/api_client` | HTTP implementacija portova, radi na VM-u i u pregledaču |
 | `packages/session_storage` | čuvanje prijave: bezbedno skladište platforme ili skladište pregledača |
+
+## Implementacija KT3
+
+Zahtev 4 (rad bez mreže) radi **mobilna aplikacija**. Backoffice ostaje samo uz mrežu i kaže to u zaglavlju. Sve odluke, sa odbačenim mogućnostima, su u [`docs/kt3-decisions.md`](docs/kt3-decisions.md).
+
+### Izabrani klijent i zašto
+
+- **Čiji posao staje bez mreže.** Posao **igrača** koji je rezervisao termin. Signala nema ili je slab baš tamo gde je teren (podzemni nivoi hale, balon-hale, tereni na obodu grada), od nekoliko minuta do nekoliko sati.
+- **Šta tada mora da vidi i uradi.** Da vidi svoju rezervaciju (teren, adresu, vreme, stanje) da bi stigao i pokazao je na ulazu, da vidi terene koje je već gledao i svoje omiljene, da otkaže rezervaciju kada shvati da ne stiže, i da odmah posle igre oceni teren i doda ga u omiljene.
+- **Koliko uređaja menja iste podatke.** Igrač svoje omiljene i ocene menja sa jednog ili dva telefona. Rezervaciju istovremeno menjaju igrač sa telefona i vlasnik iz backoffice-a (potvrda, odbijanje, otkazivanje), pa sukob nastaje baš između njih.
+- **Zašto ne backoffice.** Vlasnik radi iz kancelarije ili sa recepcije, gde je veza stabilna. Njegove odluke (potvrda, blokada termina) zavise od zauzetosti koju određuje server, pa potvrda nad starim podacima može da potvrdi termin koji je u međuvremenu blokiran. Naš backoffice je uz to rađen za pregledač, koji po zadatku radi samo uz mrežu.
+
+Šta radi bez mreže (odluke 2 i 5):
+
+| Radi bez mreže | Samo uz mrežu |
+| -------------- | ------------- |
+| pregled terena i detalja, moje rezervacije i detalj, omiljeni tereni | nova rezervacija i slobodni termini, prijava |
+| dodavanje i uklanjanje omiljenih, ocena terena, otkazivanje svoje rezervacije | promena naloga |
+
+Izmene bez mreže idu u trajni red operacija u lokalnoj bazi (drift) i čekaju slanje; uz njih stoji oznaka „čeka slanje“. Prijava se čuva uz token, pa se aplikacija pokrenuta bez mreže otvara sa prijavljenim korisnikom i poslednjim podacima.
+
+### Pokretanje iz čistog klona
+
+Isti koraci kao u KT2 (Docker i Flutter 3.47), uz jednu razliku: mobilna aplikacija sada ima lokalnu bazu, pa posle `flutter pub get` u korenu nema dodatnih koraka (`build_runner` je već pokrenut, generisani fajlovi su u repozitorijumu).
+
+```sh
+cp .env.example .env              # Windows: copy .env.example .env
+docker compose down -v            # prazna baza, da rezervacije „za 2 dana“ zaista budu u budućnosti
+docker compose up -d
+flutter pub get                   # u korenu repozitorijuma
+cd apps/mobile
+flutter run                       # Android emulator ili telefon
+```
+
+U drugom terminalu backoffice: `cd apps/backoffice && flutter run -d chrome --web-port 8081`. Na Windows-u lokalna baza koristi sistemski `winsqlite3` (podešeno u korenskom `pubspec.yaml`), pa nije potrebno ništa preuzimati.
+
+Demo nalozi i početni podaci su u sekcijama „Demo nalozi“ i „Početni podaci“ iznad: `korisnik1@terenzo.rs` i `korisnik2@terenzo.rs` u mobilnoj aplikaciji, `vlasnik1@terenzo.rs` u backoffice-u, lozinka je `DEMO_PASSWORD` iz `.env` (`terenzo-demo`).
+
+### Kako se proverava rad bez mreže
+
+Bez mreže se aplikacija stavlja na tri načina; svaki daje isti ishod, a koji se koristi zavisi od uređaja:
+
+- **Avionski režim** na telefonu ili emulatoru (Android: `adb shell cmd connectivity airplane-mode enable`, a `disable` vraća vezu);
+- **isključen Wi-Fi** (`adb shell svc wifi disable` / `enable`) na telefonu koji se do servera povezuje preko Wi-Fi-ja;
+- **zaustavljen server**: `docker compose stop server`, a `docker compose start server` vraća vezu. Ovo je jedini način za emulator koji do servera ide preko `adb reverse` i za backoffice u pregledaču.
+
+Pre svake provere aplikacija mora jednom da bude otvorena uz mrežu, da bi lokalna baza dobila podatke.
+
+1. **Pregled bez mreže.** Prijaviti se kao `korisnik1`, otvoriti terene, moje rezervacije i omiljene. Isključiti vezu, ugasiti aplikaciju i pokrenuti je ponovo: korisnik je i dalje prijavljen, nema greške niti ekrana za prijavu, a vide se poslednji podaci.
+2. **Omiljeni.** Bez mreže dodati teren u omiljene: srce se odmah menja, uz oznaku „čeka slanje“. Vratiti vezu: oznaka nestaje, a `GET /favorites` (ili drugi uređaj) pokazuje isti teren.
+3. **Ocena.** Prijaviti se kao `korisnik1` (završene neocenjene rezervacije na Arena Fudbal i Basket Park), bez mreže oceniti teren. Vratiti vezu: ocena stiže na server.
+4. **Otkazivanje.** Prijaviti se kao `korisnik1`, bez mreže otkazati rezervaciju na čekanju: odmah se prikazuje kao otkazana, uz „čeka slanje“. Vratiti vezu: otkazivanje stiže, a stanje se čita sa servera.
+5. **Sukob sa vlasnikom** (odluka 9). `korisnik1` bez mreže otkaže rezervaciju na čekanju na Arena Fudbal. U backoffice-u kao `vlasnik1` potvrditi **istu** rezervaciju. Vratiti vezu na telefonu: otkazivanje se odbija, rezervacija ostaje potvrđena, a iznad ekrana stoji „1 izmena nije primenjeno“; spisak kaže da je vlasnik u međuvremenu potvrdio rezervaciju. „Potvrdi“ uklanja obaveštenje.
+6. **Ista namera.** Isto kao 5, ali vlasnik rezervaciju **odbije** (ili otkaže): otkazivanje sa telefona se primenjuje bez greške, jer obe strane žele isto stanje.
+7. **Prekid usred slanja.** Zaustaviti server odmah posle otkazivanja na telefonu, vratiti ga i sačekati red: operacija se šalje sa istim ključem i server je primenjuje samo jednom.
+8. **Odbijanje posle gašenja.** Posle koraka 5 ugasiti aplikaciju pre nego što se obaveštenje potvrdi, pa je pokrenuti: obaveštenje i razlog su i dalje tu.
+9. **Lokacija.** Na telefonu uz dozvolu, „Najbliži meni“ ređa terene po udaljenosti. Odbijena dozvola ostavlja dosadašnji redosled uz poruku i dugme „Dozvoli“.
+10. **Backoffice bez veze.** `docker compose stop server`: u zaglavlju backoffice-a se pojavljuje „Nema veze sa serverom“. `docker compose start server`: oznaka nestaje sama, bez ponovnog učitavanja stranice.
+
+### Pravila ponavljanja, sukoba i odbijanja
+
+| Pravilo | Gde je zapisano | Gde je u kodu |
+| ------- | --------------- | ------------- |
+| Kada red šalje i koliko ponavlja (2, 4, 8, 16, 32 s, pa svakih 60 s; ne odustaje) | [odluka 7](docs/kt3-decisions.md#7-kada-red-šalje-i-pravilo-ponavljanja) | `retryDelay` u `packages/domain/lib/src/offline/retry_policy.dart`, `QueueRunner` u `packages/blocs`, `outcomeOfRejection` u `packages/api_client` |
+| Ključ operacije i 7 dana pamćenja na serveru | [odluka 8](docs/kt3-decisions.md#8-ključ-operacije-i-koliko-ga-server-pamti) | `once(...)` na serveru, `ApiClient.once`, `newOperationKey` |
+| Sukob („važi prva izmena koja stigne na server“) i ista namera | [odluka 9](docs/kt3-decisions.md#9-pravilo-sukoba-i-ista-namera) | `decideStatusChange` u domenu, `expectedStatus` u `CancelOwnReservation`, grupa „sukob dva korisnika i ista namera“ u `apps/server/test/server_test.dart` |
+| Odbijanje: gde se vidi i šta korisnik može | [odluka 10](docs/kt3-decisions.md#10-gde-korisnik-vidi-odbijanje-i-šta-može-dalje) | `RejectedOperationsBloc`, `RejectedOperationsBanner`, ekran `/rejected` |
+| Čije vreme važi (vreme servera) | [odluka 6](docs/kt3-decisions.md#6-čije-vreme-važi) | `validateCancellation` na serveru |
+| Šta se briše pri odjavi, a šta ostaje | [odluka 4](docs/kt3-decisions.md#4-šta-se-briše-pri-odjavi-i-isteku-prijave) | `OperationQueue` ostaje, feed-ovi se brišu |
+
+### Testovi
+
+```sh
+# čisti Dart paketi, na VM-u i u pregledaču (u svakom od packages/domain, contract, mapping, messages, blocs, api_client)
+dart test -p vm,chrome
+
+# Flutter paketi i aplikacije (packages/session_storage, plugins/terenzo_location, apps/mobile, apps/backoffice)
+flutter test
+
+# server, uz pokrenutu bazu iz Compose-a
+cd apps/server && dart test
+```
+
+Testovi koji koriste `dart:io` (npr. drift nad datotekom) imaju `@TestOn('vm')`, pa `-p vm,chrome` prolazi u svim zajedničkim paketima.
+
+### Struktura u KT3
+
+| Folder | Šta je novo |
+| ------ | ----------- |
+| `packages/domain/lib/src/offline` | portovi (`FieldsFeed`, `MyReservationsFeed`, `FavoritesFeed`, `OperationQueue`, `OperationSender`), operacije, pravilo ponavljanja |
+| `packages/blocs` | `QueueRunner`, `RereadingSender`, Bloc-ovi za omiljene, ocenu, otkazivanje i odbijene izmene, `ConnectionCubit`, implementacije u memoriji |
+| `packages/api_client` | `HttpOperationSender` (ključ uz svaki pokušaj), `ApiClient.reachability` i `ping` |
+| `packages/messages` | poruke reda, odbijanja i veze |
+| `apps/mobile/lib/data/local` | drift baza, trajni red, feed-ovi, sačuvana prijava |
+| `plugins/terenzo_location` | plugin za lokaciju, Kotlin i Swift ([README](plugins/terenzo_location/README.md)) |
+| `apps/server` | omiljeni tereni, ključ operacije (`Idempotency-Key`), sukob pri promeni stanja |
