@@ -13,7 +13,9 @@ final class MobileServer {
       fields = HttpFieldRepository(api),
       schedules = HttpScheduleRepository(api),
       availability = HttpAvailabilityRepository(api),
-      auth = HttpSessionRepository(api);
+      auth = HttpSessionRepository(api),
+      favorites = HttpFavoriteRepository(api),
+      operations = HttpOperationSender(api);
 
   /// Klijent koji drži token prijave i adresu servera.
   final ApiClient api;
@@ -23,6 +25,10 @@ final class MobileServer {
   final FieldScheduleRepository schedules;
   final AvailabilityRepository availability;
   final AuthRepository auth;
+  final FavoriteRepository favorites;
+
+  /// Šalje operacije iz reda (omiljeni, ocena, otkazivanje) sa ključem uz svaki pokušaj.
+  final OperationSender operations;
 
   /// Server na [baseUri]. [session] čuva token između pokretanja (u
   /// aplikaciji `createSessionStore()`); [httpClient] zamenjuje mrežu u testovima.

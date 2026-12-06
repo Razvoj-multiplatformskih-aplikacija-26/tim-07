@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../screens/favorites_screen.dart';
 import '../screens/field_details_screen.dart';
 import '../screens/fields_screen.dart';
 import '../screens/home_screen.dart';
@@ -24,6 +25,7 @@ import 'main_navigation.dart';
 ///   /fields/:fieldId/reserve           forma (?date=...&start=HH:mm&end=HH:mm)
 ///   /reservations                      moje rezervacije
 ///   /reservations/:reservationId       detalj rezervacije
+///   /favorites                         omiljeni tereni (traži prijavu)
 ///   /login?from=ADRESA                 prijava
 ///
 /// Katalog (`/`, `/fields`, `/fields/:id`) je javan. Rezervisanje i moje
@@ -43,6 +45,10 @@ class AppRouter {
         path: '/login',
         builder: (context, state) =>
             SignInScreen(from: state.uri.queryParameters['from']),
+      ),
+      GoRoute(
+        path: '/favorites',
+        builder: (context, state) => const FavoritesScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -166,6 +172,7 @@ class AppRouter {
   /// Da li adresa traži prijavu: rezervisanje i moje rezervacije.
   static bool requiresLogin(Uri uri) =>
       uri.path.startsWith('/reservations') ||
+      uri.path == '/favorites' ||
       RegExp(r'^/fields/[^/]+/reserve$').hasMatch(uri.path);
 
   /// Kuda router šalje korisnika, ili `null` kada ostaje gde jeste.
