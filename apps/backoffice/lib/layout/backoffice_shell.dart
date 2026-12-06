@@ -2,6 +2,7 @@ import 'package:blocs/blocs.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:messages/messages.dart';
 
 import '../screens/blocked_periods_page.dart';
 import '../screens/calendar_page.dart';
@@ -189,6 +190,8 @@ class _Header extends StatelessWidget {
                     style: theme.textTheme.titleLarge,
                   ),
                 ),
+                const _ConnectionBadge(),
+                const SizedBox(width: 16),
                 if (showAppName)
                   Text(
                     'Terenzo backoffice',
@@ -205,6 +208,32 @@ class _Header extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// „Nema veze sa serverom“: vidi se dok server ne odgovara i nestaje čim se veza vrati, bez ponovnog učitavanja.
+class _ConnectionBadge extends StatelessWidget {
+  const _ConnectionBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ConnectionCubit, ConnectionStatus>(
+      builder: (context, status) {
+        if (status == ConnectionStatus.online) return const SizedBox.shrink();
+        final colors = Theme.of(context).colorScheme;
+        return Tooltip(
+          message: noServerConnectionHint,
+          child: Chip(
+            avatar: Icon(Icons.cloud_off, size: 18, color: colors.onErrorContainer),
+            label: const Text(noServerConnectionMessage),
+            backgroundColor: colors.errorContainer,
+            labelStyle: TextStyle(color: colors.onErrorContainer),
+            side: BorderSide.none,
+            visualDensity: VisualDensity.compact,
+          ),
+        );
+      },
     );
   }
 }

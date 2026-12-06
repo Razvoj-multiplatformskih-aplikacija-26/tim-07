@@ -12,6 +12,8 @@ const locationDeniedMessage = 'Lokacija nije dozvoljena, tereni nisu poređani p
 const locationUnavailableMessage = 'Lokacija nije dostupna na ovom uređaju.';
 const newReservationNeedsConnectionMessage = 'Nova rezervacija traži vezu sa serverom.';
 
+const noServerConnectionMessage = 'Nema veze sa serverom';
+const noServerConnectionHint = 'Izmene sada ne mogu da se pošalju. Proveravamo vezu i javićemo kada se vrati.';
 const noRejectedChangesMessage = 'Nema izmena koje server nije prihvatio.';
 
 String notAppliedMessage(int count) => switch (count) {
