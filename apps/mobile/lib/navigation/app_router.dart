@@ -11,6 +11,7 @@ import '../screens/field_details_screen.dart';
 import '../screens/fields_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/message_screen.dart';
+import '../screens/rejected_operations_screen.dart';
 import '../screens/reservation_details_screen.dart';
 import '../screens/reservation_form_screen.dart';
 import '../screens/reservations_screen.dart';
@@ -26,6 +27,7 @@ import 'main_navigation.dart';
 ///   /reservations                      moje rezervacije
 ///   /reservations/:reservationId       detalj rezervacije
 ///   /favorites                         omiljeni tereni (traži prijavu)
+///   /rejected                          izmene koje server nije prihvatio (traži prijavu)
 ///   /login?from=ADRESA                 prijava
 ///
 /// Katalog (`/`, `/fields`, `/fields/:id`) je javan. Rezervisanje i moje
@@ -49,6 +51,10 @@ class AppRouter {
       GoRoute(
         path: '/favorites',
         builder: (context, state) => const FavoritesScreen(),
+      ),
+      GoRoute(
+        path: '/rejected',
+        builder: (context, state) => const RejectedOperationsScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -173,6 +179,7 @@ class AppRouter {
   static bool requiresLogin(Uri uri) =>
       uri.path.startsWith('/reservations') ||
       uri.path == '/favorites' ||
+      uri.path == '/rejected' ||
       RegExp(r'^/fields/[^/]+/reserve$').hasMatch(uri.path);
 
   /// Kuda router šalje korisnika, ili `null` kada ostaje gde jeste.
