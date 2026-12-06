@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:messages/messages.dart';
 import 'package:session_storage/session_storage.dart';
+import 'package:terenzo_location/terenzo_location.dart';
 
 import 'data/mobile_server.dart';
 import 'navigation/app_router.dart';
@@ -26,6 +27,7 @@ void main() {
       fieldRepository: server.fields,
       scheduleRepository: server.schedules,
       authRepository: server.auth,
+      locationSource: createLocationSource(),
     ),
   );
 }
