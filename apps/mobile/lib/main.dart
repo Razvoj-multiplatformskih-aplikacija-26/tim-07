@@ -192,12 +192,21 @@ class _MyAppState extends State<MyApp> {
       _reservations.add(const ReservationsCleared());
       _myReservations.add(const MyReservationsCleared());
       _offline.runner.stop();
+      final signedOut = _offline.user != null;
       _offline.user = null;
       _favorites.add(const FavoritesCleared());
       _ratings.add(const FieldRatingCleared());
       _cancellations.add(const ReservationCancellationCleared());
       _rejections.add(const RejectedOperationsCleared());
+      if (signedOut) unawaited(_clearLocalData());
     }
+  }
+
+  Future<void> _clearLocalData() async {
+    await _offline.fields.clear();
+    await _offline.reservations.clear();
+    await _offline.favorites.clear();
+    _fields.add(const FieldsRequested());
   }
 
   void _onReconnected(BuildContext context, ConnectionStatus status) {
@@ -241,6 +250,7 @@ class _MyAppState extends State<MyApp> {
           value: widget.scheduleRepository,
         ),
         RepositoryProvider<FieldsFeed>.value(value: _offline.fields),
+        RepositoryProvider<OperationQueue>.value(value: _offline.queue),
       ],
       child: MultiBlocProvider(
         providers: [
