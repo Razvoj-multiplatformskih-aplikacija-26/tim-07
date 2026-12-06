@@ -5,6 +5,7 @@
 
 export 'src/api_client.dart' show ApiClient, isNotFound;
 export 'src/http_availability_repository.dart';
+export 'src/http_favorite_repository.dart';
 export 'src/http_field_repository.dart';
 export 'src/http_operation_sender.dart';
 export 'src/http_reservation_repository.dart';

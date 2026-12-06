@@ -57,6 +57,7 @@ export 'src/repositories/availability_repository.dart';
 
 export 'src/repositories/sports_field_repository.dart';
 export 'src/repositories/field_schedule_repository.dart';
+export 'src/repositories/favorite_repository.dart';
 export 'src/repositories/user_repository.dart';
 export 'src/repositories/user_administration_repository.dart';
 export 'src/repositories/statistics_repository.dart';

@@ -6,6 +6,7 @@
 
 export 'src/codes.dart';
 export 'src/error_dto.dart';
+export 'src/favorite_dto.dart';
 export 'src/field_dto.dart';
 export 'src/json.dart' show ClockTime, dateToJson, instantToJson;
 export 'src/page_dto.dart';
