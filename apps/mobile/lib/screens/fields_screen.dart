@@ -8,6 +8,7 @@ import '../text/reservation_texts.dart';
 import '../widgets/account_button.dart';
 import '../widgets/field_card.dart';
 import '../widgets/fields_simulation_menu.dart';
+import '../widgets/sync_status.dart';
 
 /// Katalog javnih terena. Tereni, pretraga, sport i redosled su u `FieldsBloc`-u;
 /// ekran samo šalje događaje i crta stanje.
@@ -62,15 +63,29 @@ class _FieldsScreenState extends State<FieldsScreen> {
       ),
       body: BlocBuilder<FieldsBloc, FieldsState>(
         builder: (context, state) {
-          return switch (state) {
-            FieldsInitial() || FieldsLoading() => const _LoadingView(),
-            FieldsError(:final message) => _ErrorView(
-              message: message,
-              onRetry: _reload,
-            ),
-            FieldsEmpty() => _EmptyView(onReload: _reload),
-            FieldsLoaded() => _catalog(context, state),
-          };
+          return Column(
+            children: [
+              switch (state) {
+                FieldsLoaded(:final refreshedAt, :final refreshFailure) =>
+                  SyncStatus(
+                    refreshedAt: refreshedAt,
+                    refreshFailure: refreshFailure,
+                  ),
+                _ => const SyncStatus(),
+              },
+              Expanded(
+                child: switch (state) {
+                  FieldsInitial() || FieldsLoading() => const _LoadingView(),
+                  FieldsError(:final message) => _ErrorView(
+                    message: message,
+                    onRetry: _reload,
+                  ),
+                  FieldsEmpty() => _EmptyView(onReload: _reload),
+                  FieldsLoaded() => _catalog(context, state),
+                },
+              ),
+            ],
+          );
         },
       ),
     );

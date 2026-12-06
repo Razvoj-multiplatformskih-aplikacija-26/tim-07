@@ -9,6 +9,7 @@ import '../text/field_texts.dart';
 import '../text/reservation_texts.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/sport_icon.dart';
+import '../widgets/sync_status.dart';
 
 /// Detalj terena sa slobodnim terminima za izabrani dan.
 ///
@@ -67,6 +68,15 @@ class FieldDetailsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          switch (context.watch<FieldsBloc>().state) {
+            FieldsLoaded(:final refreshedAt, :final refreshFailure) =>
+              SyncStatus(
+                refreshedAt: refreshedAt,
+                refreshFailure: refreshFailure,
+                padding: const EdgeInsets.only(bottom: 12),
+              ),
+            _ => const SyncStatus(padding: EdgeInsets.only(bottom: 12)),
+          },
           Container(
             height: 160,
             decoration: BoxDecoration(

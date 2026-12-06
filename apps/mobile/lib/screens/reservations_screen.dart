@@ -12,6 +12,7 @@ import '../fields/field_names.dart';
 import '../text/reservation_texts.dart';
 import '../widgets/account_button.dart';
 import '../widgets/simulation_menu.dart';
+import '../widgets/sync_status.dart';
 
 class ReservationsScreen extends StatelessWidget {
   const ReservationsScreen({super.key});
@@ -32,26 +33,46 @@ class ReservationsScreen extends StatelessWidget {
       body: user == null
           ? const SizedBox.shrink()
           : BlocBuilder<MyReservationsBloc, MyReservationsState>(
-              builder: (context, state) {
-                return switch (state) {
-                  MyReservationsInitial() ||
-                  MyReservationsLoading() => const _LoadingView(),
-                  MyReservationsError(:final message) => _ErrorView(
-                    message: errorDetails(message),
-                    onRetry: () => reload(context),
-                  ),
-                  MyReservationsLoaded(:final reservations)
-                      when _mine(reservations, user.id).isEmpty =>
-                    _EmptyView(onReload: () => reload(context)),
-                  MyReservationsLoaded(:final reservations) =>
-                    _ReservationsList(
-                      reservations: _mine(reservations, user.id),
-                      userName: user.fullName,
-                    ),
-                };
-              },
+              builder: (context, state) => Column(
+                children: [
+                  switch (state) {
+                    MyReservationsLoaded(
+                      :final refreshedAt,
+                      :final refreshFailure,
+                    ) =>
+                      SyncStatus(
+                        refreshedAt: refreshedAt,
+                        refreshFailure: refreshFailure,
+                      ),
+                    _ => const SyncStatus(),
+                  },
+                  Expanded(child: _content(context, state, user)),
+                ],
+              ),
             ),
     );
+  }
+
+  static Widget _content(
+    BuildContext context,
+    MyReservationsState state,
+    AppUser user,
+  ) {
+    return switch (state) {
+      MyReservationsInitial() ||
+      MyReservationsLoading() => const _LoadingView(),
+      MyReservationsError(:final message) => _ErrorView(
+        message: errorDetails(message),
+        onRetry: () => reload(context),
+      ),
+      MyReservationsLoaded(:final reservations)
+          when _mine(reservations, user.id).isEmpty =>
+        _EmptyView(onReload: () => reload(context)),
+      MyReservationsLoaded(:final reservations) => _ReservationsList(
+        reservations: _mine(reservations, user.id),
+        userName: user.fullName,
+      ),
+    };
   }
 
   static List<Reservation> _mine(List<Reservation> reservations, UserId id) {
