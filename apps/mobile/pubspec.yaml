@@ -38,6 +38,8 @@ dependencies:
     path: ../../packages/api_client
   session_storage:
     path: ../../packages/session_storage
+  terenzo_location:
+    path: ../../plugins/terenzo_location
   http: ^1.2.0
   flutter_bloc: ^9.1.1
   flutter:

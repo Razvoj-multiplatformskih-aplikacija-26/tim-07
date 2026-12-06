@@ -14,4 +14,5 @@ workspace:
   - packages/messages
   - packages/api_client
   - packages/session_storage
+  - plugins/terenzo_location
   - apps/server
