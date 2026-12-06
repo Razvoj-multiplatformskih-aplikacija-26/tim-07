@@ -52,7 +52,7 @@ Bez mreže ekrani koji rade samo uz mrežu kažu „Za ovo je potrebna veza sa s
 - **red operacija** (odluka 7) i **odbijene operacije** (odluka 10);
 - **podaci o sinhronizaciji:** vreme poslednjeg uspešnog osvežavanja i razlog poslednjeg neuspeha, po ekranu.
 
-Sesija (token i korisnik) ostaje u `session_storage` iz KT2, ne u lokalnoj bazi.
+Token ostaje u `session_storage` iz KT2, ne u lokalnoj bazi. Uz njega se u lokalnoj bazi čuva korisnik i do kada prijava važi (tabela `saved_sessions`, bez tokena), da bi se aplikacija pokrenuta bez mreže otvorila sa prijavljenim korisnikom (`OfflineAuthRepository`). Taj zapis se osvežava pri svakom uspešnom vraćanju prijave, a briše pri odjavi i kada server odbije token. Da li prijava još važi, odlučuje server kada se veza vrati.
 
 **Odbačeno.** *Samo kolone, bez JSON-a.* Svako novo polje u ugovoru bi tražilo migraciju lokalne baze i ručni prevod u oba smera. *Samo JSON, bez kolona.* Ekran ne bi mogao da filtrira niti da prati promene jednog reda.
 
@@ -156,10 +156,10 @@ Posle sinhronizacije oba uređaja prikazuju stanje sa servera.
 
 **Odluka.**
 - Odbijena operacija se upisuje u lokalnu tabelu odbijenih: šta je pokušano, razlog, ko je i kada promenio podatak (ako je sukob).
-- Dok postoji bar jedna odbijena operacija, iznad svih ekrana stoji obaveštenje „N izmena nije primenjeno“. Važi i posle gašenja aplikacije, i kada korisnik nije na ekranu te operacije.
-- Klik vodi na spisak odbijenih izmena sa razlogom, bez tehničkog teksta.
-- Korisnik može da otvori rezervaciju ili teren i ponovi radnju nad novim stanjem, ili da potvrdi da je video odbijanje, i ono nestaje.
-- Lokalno stanje se odmah vraća na stanje sa servera.
+- Dok postoji bar jedna odbijena operacija, iznad donje navigacije glavnih ekrana (Početna, Tereni, Rezervacije) stoji obaveštenje „N izmena nije primenjeno“. Važi i posle gašenja aplikacije, i kada korisnik nije na ekranu te operacije.
+- Klik vodi na ekran `/rejected` sa spiskom odbijenih izmena i razlogom, bez tehničkog teksta (`RejectedOperationsBloc`).
+- Korisnik može da otvori rezervaciju ili teren i ponovi radnju nad novim stanjem, ili da potvrdi da je video odbijanje (jedno ili sva), i ono nestaje iz lokalne baze.
+- Lokalno stanje se vraća na stanje sa servera: čim se odbijanje pojavi (i pri svakom pokretanju dok je nepotvrđeno), feed-ovi se ponovo čitaju sa servera, a oznaka „čeka slanje“ nestaje jer operacije više nema među onima koje čekaju.
 
 **Odbačeno.** *Samo kratka poruka (SnackBar) u trenutku odbijanja.* Korisnik je često na drugom ekranu ili aplikacija nije otvorena kada se veza vrati, pa poruku ne bi video.
 
@@ -183,9 +183,9 @@ Posle sinhronizacije oba uređaja prikazuju stanje sa servera.
 
 ## 12. Backoffice u pregledaču bez veze
 
-**Odluka.** Backoffice ostaje samo uz mrežu. U zaglavlju stoji oznaka veze, koja se menja kada zahtev ne uspe zbog mreže i kada sledeći uspe. Bez veze akcije su onemogućene, uz poruku „Nema veze sa serverom“.
+**Odluka.** Backoffice ostaje samo uz mrežu. U zaglavlju stoji oznaka „Nema veze sa serverom“. `ApiClient` javlja ishod svakog poziva (odgovor servera, čak i greška, znači da je server tu; izostanak odgovora znači da ga nema), a `ConnectionCubit` dok veze nema ponavlja proveru na `/health` svakih 5 s, pa oznaka nestaje sama, bez ponovnog učitavanja stranice. Akcije ostaju dostupne: kada ne uspeju, korisnik dobija poruku „nema veze sa serverom“ kao do sada, razlikovanu od odbijanja servera.
 
-**Odbačeno.** *Samo poruka o grešci posle neuspele akcije.* Korisnik ne bi znao da veze nema dok nešto ne pokuša.
+**Odbačeno.** *Samo poruka o grešci posle neuspele akcije.* Korisnik ne bi znao da veze nema dok nešto ne pokuša. *Onemogućene akcije dok veze nema.* Oznaka može kratko da zakasni ili da bude pogrešna, pa bi korisnik ostao bez radnje koja bi uspela; server ionako ne prihvata ništa što ne treba, a neuspeh se objašnjava porukom.
 
 ## 13. Mogućnost uređaja kroz sopstveni plugin: lokacija
 
