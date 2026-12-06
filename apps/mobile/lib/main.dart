@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:blocs/blocs.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +17,8 @@ import 'navigation/app_router.dart';
 import 'server_address.dart';
 import 'theme/app_theme.dart';
 
+const connectionCheck = Duration(seconds: 15);
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -25,10 +29,17 @@ void main() {
 
   final database = AppDatabase.onDevice();
   final offline = OfflineServices.onDevice(database: database, server: server);
+  final connection = ConnectionCubit(
+    reachability: server.api.reachability,
+    probe: server.api.ping,
+  );
+  unawaited(server.api.ping());
+  Timer.periodic(connectionCheck, (_) => server.api.ping());
 
   runApp(
     MyApp(
       offline: offline,
+      connection: connection,
       repository: server.reservations,
       availabilityRepository: server.availability,
       fieldRepository: server.fields,
@@ -58,6 +69,8 @@ class MyApp extends StatefulWidget {
   /// Lokalni feed-ovi i trajni red. Bez njih (testovi, demo) radi u memoriji.
   final OfflineServices? offline;
 
+  final ConnectionCubit? connection;
+
   const MyApp({
     super.key,
     required this.repository,
@@ -68,6 +81,7 @@ class MyApp extends StatefulWidget {
     this.initialLocation = '/',
     this.locationSource = const NoLocationSource(),
     this.offline,
+    this.connection,
   });
 
   @override
@@ -93,6 +107,9 @@ class _MyAppState extends State<MyApp> {
         reservations: widget.repository,
         fields: widget.fieldRepository,
       );
+
+  late final ConnectionCubit _connection =
+      widget.connection ?? ConnectionCubit.alwaysOnline();
 
   late final FieldsBloc _fields = FieldsBloc(
     repository: widget.fieldRepository,
@@ -153,6 +170,7 @@ class _MyAppState extends State<MyApp> {
     _cancellations.close();
     _rejections.close();
     _offline.runner.stop();
+    _connection.close();
     _auth.close();
     super.dispose();
   }
@@ -180,6 +198,14 @@ class _MyAppState extends State<MyApp> {
       _cancellations.add(const ReservationCancellationCleared());
       _rejections.add(const RejectedOperationsCleared());
     }
+  }
+
+  void _onReconnected(BuildContext context, ConnectionStatus status) {
+    _offline.runner.nudge();
+    _fields.add(const FieldsRequested());
+    if (_offline.user == null) return;
+    _myReservations.add(const MyReservationsRefreshed());
+    _favorites.add(const FavoritesRefreshRequested());
   }
 
   // Adresa koja ne traži prijavu i nije sama prijava.
@@ -219,6 +245,7 @@ class _MyAppState extends State<MyApp> {
       child: MultiBlocProvider(
         providers: [
           BlocProvider.value(value: _auth),
+          BlocProvider.value(value: _connection),
           BlocProvider.value(value: _reservations),
           BlocProvider.value(value: _myReservations),
           BlocProvider.value(value: _fields),
@@ -230,6 +257,12 @@ class _MyAppState extends State<MyApp> {
         child: MultiBlocListener(
           listeners: [
             BlocListener<AuthBloc, AuthState>(listener: _onAuthChanged),
+            BlocListener<ConnectionCubit, ConnectionStatus>(
+              listenWhen: (previous, current) =>
+                  previous == ConnectionStatus.offline &&
+                  current == ConnectionStatus.online,
+              listener: _onReconnected,
+            ),
             BlocListener<AuthBloc, AuthState>(
               listenWhen: (previous, current) =>
                   previous is AuthAuthenticated &&

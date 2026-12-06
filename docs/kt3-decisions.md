@@ -41,6 +41,8 @@ Bez mreže ekrani koji rade samo uz mrežu kažu „Nova rezervacija traži vezu
 
 **Implementacija (T77).** `FieldsBloc` i `FieldDetailsBloc` dobijaju `FieldsFeed`, a novi `MyReservationsBloc` čita `MyReservationsFeed`. Ekran prikazuje ono što je u lokalnoj bazi, a osvežavanje sa servera samo upisuje u bazu. Kada osvežavanje ne uspe, sačuvani podaci ostaju na ekranu, a razlog je u stanju (`refreshFailure`). Greška se prikazuje samo kada u bazi još ništa nema. Slobodni termini bez veze daju stanje `AvailabilityNeedsConnection`.
 
+**Implementacija (T78).** Na vrhu svakog ekrana bez mreže (tereni, detalj terena, moje rezervacije, detalj rezervacije, omiljeni) stoji `SyncStatus`: „Na vezi sa serverom“ ili „Nema veze sa serverom“, vreme poslednjeg uspešnog osvežavanja (čuva se u lokalnoj bazi, pa ostaje i posle ponovnog pokretanja) i razlog kada osvežavanje ne uspe. Stanje veze daje isti `ConnectionCubit` kao u backoffice-u (odluka 12), a aplikacija pita `/health` na svakih 15 s, pa se prekid vidi i bez akcije korisnika. Kada se veza vrati, red dobija `nudge` (odluka 7), a tereni, rezervacije i omiljeni se ponovo čitaju sa servera. Liste se osvežavaju i povlačenjem nadole. Uređaj ne razlikuje „nema mreže“ od „server ne radi“: za korisnika je oba puta „Nema veze sa serverom“.
+
 **Obrazloženje.** Slobodni termini zastarevaju za nekoliko sekundi, a rezervaciju odobrava server (stavka 2), pa bi njihov prikaz bez mreže obećavao nešto što ne važi.
 
 **Odbačeno.** *Keširani slobodni termini uz upozorenje.* Korisnik bi birao termin koji je možda već zauzet, a rezervacija bez mreže ionako nije dozvoljena.

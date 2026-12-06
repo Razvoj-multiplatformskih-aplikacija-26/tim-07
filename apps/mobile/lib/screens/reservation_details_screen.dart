@@ -11,6 +11,7 @@ import '../fields/field_names.dart';
 import '../text/reservation_texts.dart';
 import '../widgets/reservation_status_chip.dart';
 import 'message_screen.dart';
+import '../widgets/sync_status.dart';
 
 /// Detalj jedne rezervacije na posebnom ekranu (/reservations/:id).
 class ReservationDetailsScreen extends StatelessWidget {
@@ -53,11 +54,7 @@ class ReservationDetailsScreen extends StatelessWidget {
               ),
             ),
           ),
-          MyReservationsLoaded(:final reservations) => _body(
-            context,
-            reservations,
-            user,
-          ),
+          MyReservationsLoaded() => _body(context, state, user),
         };
       },
     );
@@ -65,11 +62,11 @@ class ReservationDetailsScreen extends StatelessWidget {
 
   Widget _body(
     BuildContext context,
-    List<Reservation> reservations,
+    MyReservationsLoaded loaded,
     AppUser user,
   ) {
     Reservation? reservation;
-    for (final candidate in reservations) {
+    for (final candidate in loaded.reservations) {
       if (candidate.id == reservationId && candidate.userId == user.id) {
         reservation = candidate;
       }
@@ -93,6 +90,11 @@ class ReservationDetailsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          SyncStatus(
+            refreshedAt: loaded.refreshedAt,
+            refreshFailure: loaded.refreshFailure,
+            padding: const EdgeInsets.only(bottom: 12),
+          ),
           Text(
             context.fieldName(reservation.fieldId),
             style: theme.textTheme.headlineMedium,
