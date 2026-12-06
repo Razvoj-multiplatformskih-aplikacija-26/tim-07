@@ -1,0 +1,30 @@
+name: terenzo_location
+description: "Terenzo: trenutna lokacija uređaja nativnim kodom (Kotlin, Swift), kroz port LocationSource iz domain."
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.5
+  flutter: ">=3.3.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  domain: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  pigeon: ^26.0.0
+
+resolution: workspace
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: rs.terenzo.terenzo_location
+        pluginClass: TerenzoLocationPlugin
+      ios:
+        pluginClass: TerenzoLocationPlugin
