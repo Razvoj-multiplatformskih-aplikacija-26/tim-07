@@ -173,6 +173,11 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
     await reservation(arena, ana, 4, 17, status: ReservationStatus.pending);
     await reservation(tennis, marko, 3, 16, status: ReservationStatus.pending);
 
+    // Omiljeni za proveru rada bez mreže: korisnik1 ima dva, korisnik2 jedan.
+    await store.addFavorite(ana, arena.id);
+    await store.addFavorite(ana, tennis.id);
+    await store.addFavorite(marko, basket.id);
+
     await store.insertBlockedPeriod(
       BlockedPeriod(fieldId: arena.id, startTime: at(7, 8), endTime: at(7, 12), reason: 'Održavanje terena'),
     );

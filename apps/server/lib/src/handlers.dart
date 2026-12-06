@@ -320,6 +320,35 @@ final class TerenzoHandlers {
     return json(201, rated.toFieldRatingDto().toJson());
   }
 
+  /// Omiljeni tereni prijavljenog korisnika. Teren koji korisnik više ne sme da vidi
+  /// (npr. deaktiviran) ne stiže u odgovoru, ali red ostaje dok ga korisnik ne ukloni.
+  Future<Response> favorites(Request request) async {
+    final actor = actorOf(request);
+    final ids = await terenzo.getFavoriteFieldIds(actor.id);
+    final visible = [
+      for (final field in await terenzo.getFields())
+        if (ids.contains(field.id) && canViewField(actor, field)) field.id,
+    ];
+    return json(200, visible.toFavoritesDto().toJson());
+  }
+
+  /// Dodavanje u omiljene je idempotentno: već omiljen teren nije greška (ista namera).
+  Future<Response> addFavorite(Request request) async {
+    final actor = actorOf(request);
+    final field = await _visibleField(request, actor);
+    await terenzo.addFavorite(actor.id, field.id);
+    return Response.noContent();
+  }
+
+  /// Uklanjanje je idempotentno i ne traži da teren i dalje bude vidljiv: korisnik uvek
+  /// sme da ukloni svoj omiljeni red.
+  Future<Response> removeFavorite(Request request) async {
+    final actor = actorOf(request);
+    final id = parseBody(() => int.parse(request.rawPathParameters[#id]!));
+    await terenzo.removeFavorite(actor.id, FieldId(id));
+    return Response.noContent();
+  }
+
   Future<Response> checkIn(Request request) async {
     final actor = actorOf(request);
     final (reservation, field) = await _visibleReservation(request, actor);

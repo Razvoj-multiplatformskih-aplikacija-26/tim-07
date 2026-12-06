@@ -356,6 +356,27 @@ final class TerenzoStore {
     return rows.isNotEmpty;
   }
 
+  /// Omiljeni tereni jednog korisnika; tuđi se nikad ne čitaju.
+  Future<Set<FieldId>> favoriteFieldIds(UserId userId) async {
+    final rows = await _database.execute(
+      Sql.named('SELECT field_id FROM favorite_fields WHERE user_id = @user ORDER BY field_id'),
+      parameters: {'user': userId.value},
+    );
+    return {for (final row in rows) FieldId(row[0]! as int)};
+  }
+
+  /// Dodavanje već omiljenog nije greška: red ostaje kakav jeste (ista namera).
+  Future<void> addFavorite(UserId userId, FieldId fieldId) => _database.execute(
+    Sql.named('INSERT INTO favorite_fields (user_id, field_id) VALUES (@user, @field) ON CONFLICT DO NOTHING'),
+    parameters: {'user': userId.value, 'field': fieldId.value},
+  );
+
+  /// Uklanjanje neomiljenog nije greška: nema šta da se obriše.
+  Future<void> removeFavorite(UserId userId, FieldId fieldId) => _database.execute(
+    Sql.named('DELETE FROM favorite_fields WHERE user_id = @user AND field_id = @field'),
+    parameters: {'user': userId.value, 'field': fieldId.value},
+  );
+
   Future<bool> fieldRated(ReservationId reservationId, UserId reviewerId) async {
     final rows = await _database.execute(
       Sql.named(
