@@ -87,12 +87,21 @@ class _AccountMenuState extends State<_AccountMenu> {
   }
 
   Future<void> _logOut(int unsent) async {
-    if (unsent > 0) {
+    final offline = context.read<ConnectionCubit>().isOffline;
+    if (unsent > 0 || offline) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Odjava'),
-          content: Text(unsentChangesMessage(unsent)),
+          title: Text(offline ? signOutOfflineTitle : 'Odjava'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (offline) const Text(signOutOfflineMessage),
+              if (offline && unsent > 0) const SizedBox(height: 12),
+              if (unsent > 0) Text(unsentChangesMessage(unsent)),
+            ],
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog, false),

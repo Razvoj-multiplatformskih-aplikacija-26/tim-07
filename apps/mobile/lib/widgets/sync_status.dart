@@ -6,13 +6,12 @@ import 'package:messages/messages.dart';
 import '../text/reservation_texts.dart';
 
 const connectedMessage = 'Na vezi sa serverom';
+const connectingMessage = 'Povezivanje…';
+const refreshFailedLabel = 'Osvežavanje nije uspelo';
 const notRefreshedYetMessage = 'Još nije osveženo';
 
 String refreshedAtMessage(DateTime at) =>
     'Osveženo ${formatDate(at)} u ${formatClock(at)}';
-
-String refreshFailedMessage(String reason) =>
-    'Osvežavanje nije uspelo: $reason';
 
 class SyncStatus extends StatelessWidget {
   final DateTime? refreshedAt;
@@ -29,48 +28,56 @@ class SyncStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final status = context.watch<ConnectionCubit>().state;
-    final online = status == ConnectionStatus.online;
+    final colors = theme.colorScheme;
+    final online =
+        context.watch<ConnectionCubit>().state == ConnectionStatus.online;
     final refreshedAt = this.refreshedAt;
     final refreshFailure = this.refreshFailure;
-    final color = online
-        ? theme.colorScheme.onSurfaceVariant
-        : theme.colorScheme.error;
+    final (icon, color, label) = switch ((online, refreshFailure)) {
+      (false, _) => (Icons.cloud_off, colors.error, noServerConnectionMessage),
+      (true, String()) => (
+        Icons.sync_problem,
+        colors.tertiary,
+        refreshFailedLabel,
+      ),
+      (true, null) when refreshedAt == null => (
+        Icons.cloud_sync,
+        colors.onSurfaceVariant,
+        connectingMessage,
+      ),
+      (true, null) => (Icons.cloud_done, colors.primary, connectedMessage),
+    };
 
-    return Padding(
-      padding: padding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            online ? Icons.cloud_done : Icons.cloud_off,
-            size: 18,
-            color: color,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  online ? connectedMessage : noServerConnectionMessage,
-                  style: theme.textTheme.bodySmall?.copyWith(color: color),
-                ),
-                Text(
-                  refreshedAt == null
-                      ? notRefreshedYetMessage
-                      : refreshedAtMessage(refreshedAt),
-                  style: theme.textTheme.bodySmall,
-                ),
-                if (refreshFailure != null)
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: padding,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    refreshFailedMessage(refreshFailure),
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(color: color),
+                  ),
+                  Text(
+                    refreshedAt == null
+                        ? notRefreshedYetMessage
+                        : refreshedAtMessage(refreshedAt),
                     style: theme.textTheme.bodySmall,
                   ),
-              ],
+                  if (refreshFailure != null)
+                    Text(refreshFailure, style: theme.textTheme.bodySmall),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

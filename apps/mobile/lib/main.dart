@@ -17,7 +17,7 @@ import 'navigation/app_router.dart';
 import 'server_address.dart';
 import 'theme/app_theme.dart';
 
-const connectionCheck = Duration(seconds: 15);
+const refreshEvery = Duration(seconds: 30);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,12 +34,12 @@ void main() {
     probe: server.api.ping,
   );
   unawaited(server.api.ping());
-  Timer.periodic(connectionCheck, (_) => server.api.ping());
 
   runApp(
     MyApp(
       offline: offline,
       connection: connection,
+      refreshEvery: refreshEvery,
       repository: server.reservations,
       availabilityRepository: server.availability,
       fieldRepository: server.fields,
@@ -71,6 +71,8 @@ class MyApp extends StatefulWidget {
 
   final ConnectionCubit? connection;
 
+  final Duration? refreshEvery;
+
   const MyApp({
     super.key,
     required this.repository,
@@ -82,6 +84,7 @@ class MyApp extends StatefulWidget {
     this.locationSource = const NoLocationSource(),
     this.offline,
     this.connection,
+    this.refreshEvery,
   });
 
   @override
@@ -158,8 +161,19 @@ class _MyAppState extends State<MyApp> {
     initialLocation: widget.initialLocation,
   );
 
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.refreshEvery case final every?) {
+      _poll = Timer.periodic(every, (_) => _refreshAll());
+    }
+  }
+
   @override
   void dispose() {
+    _poll?.cancel();
     _router.dispose();
     _refresh.dispose();
     _reservations.close();
@@ -211,6 +225,10 @@ class _MyAppState extends State<MyApp> {
 
   void _onReconnected(BuildContext context, ConnectionStatus status) {
     _offline.runner.nudge();
+    _refreshAll();
+  }
+
+  void _refreshAll() {
     _fields.add(const FieldsRequested());
     if (_offline.user == null) return;
     _myReservations.add(const MyReservationsRefreshed());

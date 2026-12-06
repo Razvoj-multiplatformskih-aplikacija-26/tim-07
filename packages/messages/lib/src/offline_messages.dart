@@ -16,6 +16,9 @@ const noServerConnectionMessage = 'Nema veze sa serverom';
 const noServerConnectionHint = 'Izmene sada ne mogu da se pošalju. Proveravamo vezu i javićemo kada se vrati.';
 const noRejectedChangesMessage = 'Nema izmena koje server nije prihvatio.';
 
+const signOutOfflineTitle = 'Odjaviti se bez veze sa serverom?';
+const signOutOfflineMessage = 'Prijava traži server, pa posle odjave niko ne može da se prijavi dok se veza ne vrati.';
+
 String unsentChangesMessage(int count) {
   final one = count % 10 == 1 && count % 100 != 11;
   final few = count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14);

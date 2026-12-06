@@ -340,7 +340,7 @@ Pre svake provere aplikacija mora jednom da bude otvorena uz mrežu, da bi lokal
 7. **Prekid usred slanja.** Zaustaviti server odmah posle otkazivanja na telefonu, vratiti ga i sačekati red: operacija se šalje sa istim ključem i server je primenjuje samo jednom.
 8. **Odbijanje posle gašenja.** Posle koraka 5 ugasiti aplikaciju pre nego što se obaveštenje potvrdi, pa je pokrenuti: obaveštenje i razlog su i dalje tu.
 9. **Lokacija.** Na telefonu uz dozvolu, „Najbliži meni“ ređa terene po udaljenosti. Odbijena dozvola ostavlja dosadašnji redosled uz poruku i dugme „Dozvoli“.
-10. **Stanje veze na telefonu.** Na vrhu terena, rezervacija i omiljenih stoji „Na vezi sa serverom“ i vreme poslednjeg osvežavanja. Uključiti avionski režim ili zaustaviti server: za najviše 15 s piše „Nema veze sa serverom“, bez dodira ekrana. Vratiti vezu: oznaka se vraća, a izmene iz reda odlaze same.
+10. **Stanje veze na telefonu.** Na vrhu terena, rezervacija i omiljenih stoji „Na vezi sa serverom“ i vreme poslednjeg osvežavanja. Uključiti avionski režim ili zaustaviti server: za najviše 30 s piše „Nema veze sa serverom“, bez dodira ekrana, a odjava tada prvo pita „Odjaviti se bez veze sa serverom?“. Vratiti vezu: oznaka se vraća, a izmene iz reda odlaze same.
 11. **Backoffice bez veze.** `docker compose stop server`: u zaglavlju backoffice-a se pojavljuje „Nema veze sa serverom“. `docker compose start server`: oznaka nestaje sama, bez ponovnog učitavanja stranice.
 
 ### Pravila ponavljanja, sukoba i odbijanja
