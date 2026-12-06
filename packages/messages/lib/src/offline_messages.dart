@@ -12,6 +12,13 @@ const locationDeniedMessage = 'Lokacija nije dozvoljena, tereni nisu poređani p
 const locationUnavailableMessage = 'Lokacija nije dostupna na ovom uređaju.';
 const newReservationNeedsConnectionMessage = 'Nova rezervacija traži vezu sa serverom.';
 
+const noRejectedChangesMessage = 'Nema izmena koje server nije prihvatio.';
+
+String notAppliedMessage(int count) => switch (count) {
+  1 => '1 izmena nije primenjena',
+  _ => '$count izmena nije primenjeno',
+};
+
 String operationTitle(OfflineOperation operation) => switch (operation) {
   AddFavorite() => 'Dodavanje u omiljene',
   RemoveFavorite() => 'Uklanjanje iz omiljenih',

@@ -115,6 +115,17 @@ class _MyAppState extends State<MyApp> {
         },
       );
 
+  late final RejectedOperationsBloc _rejections = RejectedOperationsBloc(
+    queue: _offline.queue,
+    // Server je odbio izmenu: ono što ekrani prikazuju vraća se na stanje sa servera (odluka 8).
+    onRejected: () async {
+      final user = _auth.state.user;
+      if (user != null) _reservations.add(UserReservationsRequested(user.id));
+      await _offline.favorites.refreshFavorites();
+      await _offline.reservations.refreshReservations();
+    },
+  );
+
   late final AuthRefresh _refresh = AuthRefresh(_auth.stream);
 
   late final GoRouter _router = AppRouter.create(
@@ -132,6 +143,7 @@ class _MyAppState extends State<MyApp> {
     _favorites.close();
     _ratings.close();
     _cancellations.close();
+    _rejections.close();
     _offline.runner.stop();
     _auth.close();
     super.dispose();
@@ -148,6 +160,7 @@ class _MyAppState extends State<MyApp> {
       _favorites.add(const FavoritesStarted());
       _ratings.add(const FieldRatingStarted());
       _cancellations.add(const ReservationCancellationStarted());
+      _rejections.add(const RejectedOperationsStarted());
       _offline.runner.start();
     } else if (state is! AuthUnknown && state is! AuthSigningIn) {
       _reservations.add(const ReservationsCleared());
@@ -156,6 +169,7 @@ class _MyAppState extends State<MyApp> {
       _favorites.add(const FavoritesCleared());
       _ratings.add(const FieldRatingCleared());
       _cancellations.add(const ReservationCancellationCleared());
+      _rejections.add(const RejectedOperationsCleared());
     }
   }
 
@@ -200,6 +214,7 @@ class _MyAppState extends State<MyApp> {
           BlocProvider.value(value: _favorites),
           BlocProvider.value(value: _ratings),
           BlocProvider.value(value: _cancellations),
+          BlocProvider.value(value: _rejections),
         ],
         child: MultiBlocListener(
           listeners: [
