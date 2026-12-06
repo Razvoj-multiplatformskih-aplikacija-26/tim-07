@@ -39,8 +39,9 @@ import 'package:messages/messages.dart';
 /// [FormatException]; pozivalac ga preskače, ali ga ne briše.
 OfflineOperation decodeOperation(String kind, String payload) {
   final json = jsonDecode(payload);
-  if (json is! Map<String, Object?>)
+  if (json is! Map<String, Object?>) {
     throw FormatException('Operation payload is not an object', payload);
+  }
   int integer(String key) => switch (json[key]) {
     final int value => value,
     _ => throw FormatException('Missing "$key"', payload),
