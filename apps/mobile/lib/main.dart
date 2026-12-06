@@ -8,6 +8,7 @@ import 'package:session_storage/session_storage.dart';
 import 'package:terenzo_location/terenzo_location.dart';
 
 import 'data/local/app_database.dart';
+import 'data/local/offline_auth_repository.dart';
 import 'data/mobile_server.dart';
 import 'data/offline_services.dart';
 import 'navigation/app_router.dart';
@@ -22,10 +23,8 @@ void main() {
     session: createSessionStore(),
   );
 
-  final offline = OfflineServices.onDevice(
-    database: AppDatabase.onDevice(),
-    server: server,
-  );
+  final database = AppDatabase.onDevice();
+  final offline = OfflineServices.onDevice(database: database, server: server);
 
   runApp(
     MyApp(
@@ -34,7 +33,11 @@ void main() {
       availabilityRepository: server.availability,
       fieldRepository: server.fields,
       scheduleRepository: server.schedules,
-      authRepository: server.auth,
+      // Prijava se čuva i lokalno, pa se aplikacija bez mreže otvara sa prijavljenim korisnikom.
+      authRepository: OfflineAuthRepository(
+        inner: server.auth,
+        database: database,
+      ),
       locationSource: createLocationSource(),
     ),
   );

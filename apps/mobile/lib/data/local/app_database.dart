@@ -99,6 +99,19 @@ class SyncStates extends Table {
   Set<Column<Object>> get primaryKey => {scope};
 }
 
+/// Prijava sačuvana na uređaju (odluka 11): korisnik i do kada prijava važi, bez tokena (token je u bezbednom
+/// skladištu platforme). Služi da se aplikacija bez mreže otvori sa prijavljenim korisnikom. Uvek jedan red.
+@DataClassName('SavedSessionRow')
+class SavedSessions extends Table {
+  IntColumn get id => integer()();
+
+  /// `SessionDto` bez tokena, kao JSON tekst.
+  TextColumn get json => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     CachedFields,
@@ -106,6 +119,7 @@ class SyncStates extends Table {
     FavoriteFields,
     QueuedOperations,
     SyncStates,
+    SavedSessions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -118,13 +132,15 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.onDevice() : super(driftDatabase(name: 'terenzo'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) => migrator.createAll(),
-    // Nova verzija šeme dobija korak ovde: `if (from < 2) await migrator.addColumn(...)`.
+    // Nova verzija šeme dobija korak ovde, na primer `if (from < 3) await migrator.addColumn(...)`.
     // Red operacija se nikad ne briše pri migraciji, jer su to neposlate izmene korisnika.
-    onUpgrade: (migrator, from, to) async {},
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) await migrator.createTable(savedSessions);
+    },
   );
 }
