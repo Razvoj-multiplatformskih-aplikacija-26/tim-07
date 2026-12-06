@@ -3,6 +3,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:messages/messages.dart';
 import 'package:mobile/data/mobile_auth.dart';
 import 'package:mobile/data/mobile_availability_repository.dart';
 import 'package:mobile/data/mobile_demo_data.dart';
@@ -92,7 +93,9 @@ void main() {
       expect(find.byType(ListTile), findsWidgets);
     });
 
-    testWidgets('greška kaže razlog i nudi „Pokušaj ponovo“', (tester) async {
+    testWidgets('bez veze termini kažu da traže vezu i nude „Pokušaj ponovo“', (
+      tester,
+    ) async {
       await pumpApp(
         tester,
         availability: (reservations) => createMobileAvailabilityRepository(
@@ -101,13 +104,13 @@ void main() {
         )..failNextRequest(),
       );
 
-      expect(find.text('Server trenutno nije dostupan.'), findsOneWidget);
+      expect(find.text(newReservationNeedsConnectionMessage), findsOneWidget);
       expect(find.byType(ListTile), findsNothing);
 
       await tester.tap(find.text('Pokušaj ponovo'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Server trenutno nije dostupan.'), findsNothing);
+      expect(find.text(newReservationNeedsConnectionMessage), findsNothing);
       expect(find.byType(ListTile), findsWidgets);
     });
 

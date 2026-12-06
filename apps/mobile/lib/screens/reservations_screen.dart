@@ -16,12 +16,8 @@ import '../widgets/simulation_menu.dart';
 class ReservationsScreen extends StatelessWidget {
   const ReservationsScreen({super.key});
 
-  static void reload(BuildContext context) {
-    final user = context.readUser;
-    if (user == null) return;
-
-    context.read<ReservationBloc>().add(UserReservationsRequested(user.id));
-  }
+  static void reload(BuildContext context) =>
+      context.read<MyReservationsBloc>().add(const MyReservationsRefreshed());
 
   @override
   Widget build(BuildContext context) {
@@ -35,23 +31,26 @@ class ReservationsScreen extends StatelessWidget {
       ),
       body: user == null
           ? const SizedBox.shrink()
-          : BlocBuilder<ReservationBloc, ReservationState>(
-        builder: (context, state) {
-          return switch (state) {
-            ReservationInitial() ||
-            ReservationLoading() => const _LoadingView(),
-            ReservationError(:final message) => _ErrorView(
-              message: errorDetails(message),
-              onRetry: () => reload(context),
+          : BlocBuilder<MyReservationsBloc, MyReservationsState>(
+              builder: (context, state) {
+                return switch (state) {
+                  MyReservationsInitial() ||
+                  MyReservationsLoading() => const _LoadingView(),
+                  MyReservationsError(:final message) => _ErrorView(
+                    message: errorDetails(message),
+                    onRetry: () => reload(context),
+                  ),
+                  MyReservationsLoaded(:final reservations)
+                      when _mine(reservations, user.id).isEmpty =>
+                    _EmptyView(onReload: () => reload(context)),
+                  MyReservationsLoaded(:final reservations) =>
+                    _ReservationsList(
+                      reservations: _mine(reservations, user.id),
+                      userName: user.fullName,
+                    ),
+                };
+              },
             ),
-            ReservationEmpty() => _EmptyView(onReload: () => reload(context)),
-            ReservationLoaded(:final reservations) => _ReservationsList(
-              reservations: _mine(reservations, user.id),
-              userName: user.fullName,
-            ),
-          };
-        },
-      ),
     );
   }
 
@@ -150,10 +149,7 @@ class _ReservationsList extends StatelessWidget {
   final List<Reservation> reservations;
   final String userName;
 
-  const _ReservationsList({
-    required this.reservations,
-    required this.userName,
-  });
+  const _ReservationsList({required this.reservations, required this.userName});
 
   @override
   Widget build(BuildContext context) {
@@ -163,8 +159,10 @@ class _ReservationsList extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: reservations.length,
-        itemBuilder: (context, index) =>
-            _ReservationCard(reservation: reservations[index], userName: userName),
+        itemBuilder: (context, index) => _ReservationCard(
+          reservation: reservations[index],
+          userName: userName,
+        ),
       ),
     );
   }
@@ -174,10 +172,7 @@ class _ReservationCard extends StatelessWidget {
   final Reservation reservation;
   final String userName;
 
-  const _ReservationCard({
-    required this.reservation,
-    required this.userName,
-  });
+  const _ReservationCard({required this.reservation, required this.userName});
 
   @override
   Widget build(BuildContext context) {
@@ -228,7 +223,8 @@ class _ReservationCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               ReservationStatusChip(reservation: reservation),
-              if (isActive && !cancellationWaiting(context, reservation.id)) ...[
+              if (isActive &&
+                  !cancellationWaiting(context, reservation.id)) ...[
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: cancellationError == null

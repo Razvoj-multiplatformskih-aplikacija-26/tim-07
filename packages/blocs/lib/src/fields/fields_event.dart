@@ -35,6 +35,15 @@ final class FieldsSportSelected extends FieldsEvent {
   List<Object?> get props => [sport];
 }
 
+final class FieldsStored extends FieldsEvent {
+  final Synced<List<SportsField>>? stored;
+
+  const FieldsStored(this.stored);
+
+  @override
+  List<Object?> get props => [stored?.value, stored?.refreshedAt];
+}
+
 final class FieldsLocationRetried extends FieldsEvent {
   const FieldsLocationRetried();
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:domain/domain.dart';
 import 'package:equatable/equatable.dart';
@@ -19,6 +21,16 @@ final class FieldDetailsRequested extends FieldDetailsEvent {
 
   @override
   List<Object?> get props => [fieldId];
+}
+
+final class FieldDetailsStored extends FieldDetailsEvent {
+  final FieldId fieldId;
+  final SportsField? field;
+
+  const FieldDetailsStored(this.fieldId, this.field);
+
+  @override
+  List<Object?> get props => [fieldId, field];
 }
 
 sealed class FieldDetailsState extends Equatable {
@@ -59,18 +71,85 @@ final class FieldDetailsError extends FieldDetailsState {
 final class FieldDetailsBloc
     extends Bloc<FieldDetailsEvent, FieldDetailsState> {
   final SportsFieldRepository repository;
+  final FieldsFeed? feed;
 
   var _request = 0;
+  StreamSubscription<SportsField?>? _watch;
+  FieldId? _watched;
+  SportsField? _stored;
+  var _refreshing = false;
 
-  FieldDetailsBloc({required this.repository})
+  FieldDetailsBloc({required this.repository, this.feed})
     : super(const FieldDetailsLoading()) {
     on<FieldDetailsRequested>(_onRequested);
+    on<FieldDetailsStored>(_onStored);
+  }
+
+  Future<void> _onRequestedFromFeed(
+    FieldsFeed feed,
+    FieldId id,
+    Emitter<FieldDetailsState> emit,
+  ) async {
+    if (_watched != id) {
+      final previous = _watch;
+      _watched = id;
+      _stored = null;
+      _watch = feed
+          .watchField(id)
+          .listen((field) => add(FieldDetailsStored(id, field)));
+      await previous?.cancel();
+    }
+    if (_stored == null) emit(const FieldDetailsLoading());
+    _refreshing = true;
+    try {
+      await feed.refreshField(id);
+      _refreshing = false;
+      if (_watched != id) return;
+      final stored = _stored;
+      emit(
+        stored == null || !isFieldPublic(stored)
+            ? const FieldDetailsNotFound()
+            : FieldDetailsLoaded(stored),
+      );
+    } catch (error) {
+      _refreshing = false;
+      if (_watched != id) return;
+      final stored = _stored;
+      emit(
+        stored == null
+            ? FieldDetailsError(describeError(error))
+            : _shown(stored),
+      );
+    }
+  }
+
+  void _onStored(FieldDetailsStored event, Emitter<FieldDetailsState> emit) {
+    if (event.fieldId != _watched) return;
+    _stored = event.field;
+    final field = event.field;
+    if (field != null) {
+      emit(_shown(field));
+    } else if (!_refreshing && state is FieldDetailsLoaded) {
+      emit(const FieldDetailsNotFound());
+    }
+  }
+
+  FieldDetailsState _shown(SportsField field) => isFieldPublic(field)
+      ? FieldDetailsLoaded(field)
+      : const FieldDetailsNotFound();
+
+  @override
+  Future<void> close() async {
+    await _watch?.cancel();
+    return super.close();
   }
 
   Future<void> _onRequested(
     FieldDetailsRequested event,
     Emitter<FieldDetailsState> emit,
   ) async {
+    final feed = this.feed;
+    if (feed != null) return _onRequestedFromFeed(feed, event.fieldId, emit);
     final request = ++_request;
     emit(const FieldDetailsLoading());
 

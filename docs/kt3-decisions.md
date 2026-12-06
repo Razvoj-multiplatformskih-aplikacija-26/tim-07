@@ -37,7 +37,9 @@ Ovaj dokument beleži odluke za KT3 (rad bez mreže) po redovima „Zavisno od t
 | Slobodni termini i nova rezervacija | **samo uz mrežu** | server |
 | Prijava | samo uz mrežu | server |
 
-Bez mreže ekrani koji rade samo uz mrežu kažu „Za ovo je potrebna veza sa serverom“ i nude ponovni pokušaj, a ne ostaju u učitavanju.
+Bez mreže ekrani koji rade samo uz mrežu kažu „Nova rezervacija traži vezu sa serverom.“ i nude ponovni pokušaj, a ne ostaju u učitavanju.
+
+**Implementacija (T77).** `FieldsBloc` i `FieldDetailsBloc` dobijaju `FieldsFeed`, a novi `MyReservationsBloc` čita `MyReservationsFeed`. Ekran prikazuje ono što je u lokalnoj bazi, a osvežavanje sa servera samo upisuje u bazu. Kada osvežavanje ne uspe, sačuvani podaci ostaju na ekranu, a razlog je u stanju (`refreshFailure`). Greška se prikazuje samo kada u bazi još ništa nema. Slobodni termini bez veze daju stanje `AvailabilityNeedsConnection`.
 
 **Obrazloženje.** Slobodni termini zastarevaju za nekoliko sekundi, a rezervaciju odobrava server (stavka 2), pa bi njihov prikaz bez mreže obećavao nešto što ne važi.
 

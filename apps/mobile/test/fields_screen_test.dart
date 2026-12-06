@@ -104,7 +104,7 @@ void main() {
       expect(find.text('Arena Fudbal'), findsOneWidget);
     });
 
-    testWidgets('meni simulacije izaziva grešku sledećeg učitavanja', (
+    testWidgets('neuspelo osvežavanje ostavlja terene iz lokalne baze', (
       tester,
     ) async {
       await pumpApp(tester);
@@ -118,7 +118,12 @@ void main() {
       await tester.tap(find.text('Osveži terene'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Tereni nisu učitani'), findsOneWidget);
+      expect(find.text('Tereni nisu učitani'), findsNothing);
+      expect(find.text('Arena Fudbal'), findsOneWidget);
+      expect(
+        (bloc(tester).state as FieldsLoaded).refreshFailure,
+        'Server trenutno nije dostupan.',
+      );
     });
   });
 
@@ -259,7 +264,7 @@ void main() {
       expect(find.text('Teren nije pronađen.'), findsOneWidget);
     });
 
-    testWidgets('neuspeo detalj: poruka i ponovni pokušaj', (tester) async {
+    testWidgets('detalj bez veze se čita iz lokalne baze', (tester) async {
       final fields = createMobileFieldRepository(delay: Duration.zero);
       await pumpApp(tester, location: '/fields', fields: fields);
 
@@ -267,12 +272,7 @@ void main() {
       await tester.tap(find.text('Tennis Club'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Server trenutno nije dostupan.'), findsOneWidget);
-
-      await tester.tap(find.text('Pokušaj ponovo'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Tennis Club'), findsOneWidget);
+      expect(find.text('Tennis Club'), findsWidgets);
       expect(find.text('Server trenutno nije dostupan.'), findsNothing);
     });
 

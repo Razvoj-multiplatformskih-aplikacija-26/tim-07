@@ -206,14 +206,15 @@ void main() {
   });
 
   group('greške', () {
-    test('nema mreže: poruka za korisnika, pa „pokušaj ponovo“ radi', () async {
+    test('nema mreže: termini traže vezu, pa „pokušaj ponovo“ radi', () async {
       source.error = const ServerUnreachableException();
       final b = bloc()..add(const AvailabilityRequested());
 
-      final error = await b.stream.firstWhere((s) => s is AvailabilityError);
+      final offline = await b.stream.firstWhere(
+        (s) => s is AvailabilityNeedsConnection,
+      );
 
-      expect((error as AvailabilityError).message, serverUnreachableMessage);
-      expect(error.day, today);
+      expect(offline.day, today);
 
       source.error = null;
       b.add(const AvailabilityRequested());
@@ -227,7 +228,7 @@ void main() {
         final b = bloc();
         source.error = const ServerUnreachableException();
         b.add(AvailabilityDaySelected(friday));
-        await b.stream.firstWhere((s) => s is AvailabilityError);
+        await b.stream.firstWhere((s) => s is AvailabilityNeedsConnection);
 
         source.error = null;
         b.add(const AvailabilityRequested());

@@ -87,14 +87,22 @@ class _MyAppState extends State<MyApp> {
   );
 
   // Katalog je javan, pa se učitava čim se aplikacija pokrene.
+  late final OfflineServices _offline =
+      widget.offline ??
+      OfflineServices.inMemory(
+        reservations: widget.repository,
+        fields: widget.fieldRepository,
+      );
+
   late final FieldsBloc _fields = FieldsBloc(
     repository: widget.fieldRepository,
     location: widget.locationSource,
+    feed: _offline.fields,
   )..add(const FieldsRequested());
 
-  late final OfflineServices _offline =
-      widget.offline ??
-      OfflineServices.inMemory(reservations: widget.repository);
+  late final MyReservationsBloc _myReservations = MyReservationsBloc(
+    feed: _offline.reservations,
+  );
 
   late final FavoritesBloc _favorites = FavoritesBloc(
     feed: _offline.favorites,
@@ -107,23 +115,19 @@ class _MyAppState extends State<MyApp> {
     nudge: _offline.runner.nudge,
   );
 
-  late final ReservationCancellationBloc _cancellations =
-      ReservationCancellationBloc(
-        queue: _offline.queue,
-        nudge: _offline.runner.nudge,
-        // Otkazivanje je stiglo na server: rezervacije se ponovo čitaju sa servera.
-        onDelivered: () async {
-          final user = _auth.state.user;
-          if (user != null) _reservations.add(UserReservationsRequested(user.id));
-        },
-      );
+  late final ReservationCancellationBloc
+  _cancellations = ReservationCancellationBloc(
+    queue: _offline.queue,
+    nudge: _offline.runner.nudge,
+    // Otkazivanje je stiglo na server: rezervacije se ponovo čitaju sa servera.
+    onDelivered: () async =>
+        _myReservations.add(const MyReservationsRefreshed()),
+  );
 
   late final RejectedOperationsBloc _rejections = RejectedOperationsBloc(
     queue: _offline.queue,
     // Server je odbio izmenu: ono što ekrani prikazuju vraća se na stanje sa servera (odluka 8).
     onRejected: () async {
-      final user = _auth.state.user;
-      if (user != null) _reservations.add(UserReservationsRequested(user.id));
       await _offline.favorites.refreshFavorites();
       await _offline.reservations.refreshReservations();
     },
@@ -142,6 +146,7 @@ class _MyAppState extends State<MyApp> {
     _router.dispose();
     _refresh.dispose();
     _reservations.close();
+    _myReservations.close();
     _fields.close();
     _favorites.close();
     _ratings.close();
@@ -157,9 +162,9 @@ class _MyAppState extends State<MyApp> {
   void _onAuthChanged(BuildContext context, AuthState state) {
     final user = state.user;
     if (user != null) {
-      _reservations.add(UserReservationsRequested(user.id));
       // Red šalje samo operacije prijavljenog korisnika, bez akcije korisnika.
       _offline.user = user.id;
+      _myReservations.add(const MyReservationsStarted());
       _favorites.add(const FavoritesStarted());
       _ratings.add(const FieldRatingStarted());
       _cancellations.add(const ReservationCancellationStarted());
@@ -167,6 +172,7 @@ class _MyAppState extends State<MyApp> {
       _offline.runner.start();
     } else if (state is! AuthUnknown && state is! AuthSigningIn) {
       _reservations.add(const ReservationsCleared());
+      _myReservations.add(const MyReservationsCleared());
       _offline.runner.stop();
       _offline.user = null;
       _favorites.add(const FavoritesCleared());
@@ -208,11 +214,13 @@ class _MyAppState extends State<MyApp> {
         RepositoryProvider<FieldScheduleRepository>.value(
           value: widget.scheduleRepository,
         ),
+        RepositoryProvider<FieldsFeed>.value(value: _offline.fields),
       ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider.value(value: _auth),
           BlocProvider.value(value: _reservations),
+          BlocProvider.value(value: _myReservations),
           BlocProvider.value(value: _fields),
           BlocProvider.value(value: _favorites),
           BlocProvider.value(value: _ratings),

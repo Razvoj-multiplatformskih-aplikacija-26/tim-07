@@ -62,21 +62,16 @@ void main() {
     ).toString();
   }
 
-  test('Demo podaci imaju bar deset rezervacija korisnika u svim stanjima',
-      () {
+  test('Demo podaci imaju bar deset rezervacija korisnika u svim stanjima', () {
     final mine = MobileDemoData.createReservations()
         .where((r) => r.userId == MobileDemoData.accounts.first.user.id)
         .toList();
 
     expect(mine.length, greaterThanOrEqualTo(10));
-    expect(
-      mine.map((r) => r.status).toSet(),
-      ReservationStatus.values.toSet(),
-    );
+    expect(mine.map((r) => r.status).toSet(), ReservationStatus.values.toSet());
   });
 
-  testWidgets('Ucitavanje prikazuje indikator, pa rezervacije',
-      (tester) async {
+  testWidgets('Ucitavanje prikazuje indikator, pa rezervacije', (tester) async {
     final repository = createMobileRepository(
       delay: const Duration(milliseconds: 300),
     );
@@ -122,8 +117,9 @@ void main() {
     expect(find.byType(Card), findsWidgets);
   });
 
-  testWidgets('Meni simulacije izaziva gresku sledeceg zahteva',
-      (tester) async {
+  testWidgets('Neuspelo osvezavanje ostavlja rezervacije iz lokalne baze', (
+    tester,
+  ) async {
     final repository = createMobileRepository(delay: Duration.zero);
     await openReservations(tester, repository);
     await tester.pumpAndSettle();
@@ -135,14 +131,18 @@ void main() {
 
     await tester.tap(find.byTooltip('Simulacija'));
     await tester.pumpAndSettle();
+    final before = find.byType(Card).evaluate().length;
     await tester.tap(find.text('Osveži rezervacije'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Rezervacije nisu učitane'), findsOneWidget);
+    expect(find.text('Rezervacije nisu učitane'), findsNothing);
+    expect(find.byType(Card).evaluate().length, before);
+    expect(before, greaterThan(0));
   });
 
-  testWidgets('Otkazivanje trazi potvrdu i menja status preko Bloc-a',
-      (tester) async {
+  testWidgets('Otkazivanje trazi potvrdu i menja status preko Bloc-a', (
+    tester,
+  ) async {
     final repository = createMobileRepository(delay: Duration.zero);
     await openReservations(tester, repository);
     await tester.pumpAndSettle();
@@ -155,13 +155,15 @@ void main() {
     await tester.tap(find.text('Da, otkaži'));
     await tester.pumpAndSettle();
 
-    final reservation =
-        await repository.getReservationById(const ReservationId(15));
+    final reservation = await repository.getReservationById(
+      const ReservationId(15),
+    );
     expect(reservation?.status, ReservationStatus.cancelled);
   });
 
-  testWidgets('Karticu rezervacije otvara poseban ekran detalja',
-      (tester) async {
+  testWidgets('Karticu rezervacije otvara poseban ekran detalja', (
+    tester,
+  ) async {
     final repository = createMobileRepository(delay: Duration.zero);
     await openReservations(tester, repository);
     await tester.pumpAndSettle();
@@ -174,8 +176,9 @@ void main() {
     expect(find.text('Cena'), findsOneWidget);
   });
 
-  testWidgets('Detalj rezervacije otvara se direktno preko adrese',
-      (tester) async {
+  testWidgets('Detalj rezervacije otvara se direktno preko adrese', (
+    tester,
+  ) async {
     final repository = createMobileRepository(delay: Duration.zero);
     await openLocation(tester, repository, '/reservations/11');
     await tester.pumpAndSettle();
@@ -193,8 +196,9 @@ void main() {
     expect(find.text('Rezervacija nije pronađena.'), findsOneWidget);
   });
 
-  testWidgets('Detalj terena otvara se preko adrese sa identifikatorom',
-      (tester) async {
+  testWidgets('Detalj terena otvara se preko adrese sa identifikatorom', (
+    tester,
+  ) async {
     final repository = createMobileRepository(delay: Duration.zero);
     await openLocation(tester, repository, '/fields/3');
     await tester.pumpAndSettle();

@@ -74,11 +74,17 @@ final class FieldsLoaded extends FieldsState {
   @override
   final List<SportType> sports;
 
+  final DateTime? refreshedAt;
+
+  final String? refreshFailure;
+
   FieldsLoaded({
     required List<SportsField> fields,
     required super.filters,
     super.origin,
     super.locationNotice,
+    this.refreshedAt,
+    this.refreshFailure,
   }) : fields = List.unmodifiable(fields),
        visible = List.unmodifiable(
          applyFieldFilters(fields, filters, origin: origin),
@@ -86,5 +92,10 @@ final class FieldsLoaded extends FieldsState {
        sports = List.unmodifiable(availableSports(fields));
 
   @override
-  List<Object?> get props => [...super.props, fields];
+  List<Object?> get props => [
+    ...super.props,
+    fields,
+    refreshedAt,
+    refreshFailure,
+  ];
 }
