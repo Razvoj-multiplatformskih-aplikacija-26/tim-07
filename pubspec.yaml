@@ -15,3 +15,15 @@ workspace:
   - packages/api_client
   - packages/session_storage
   - apps/server
+
+# Lokalna baza (drift) na Windows-u koristi sistemski winsqlite3.dll, pa testovi baze rade i tamo gde politika
+# računara ne dozvoljava učitavanje preuzete biblioteke. Android i iOS koriste SQLite koji dolazi uz paket sqlite3.
+hooks:
+  user_defines:
+    sqlite3:
+      source:
+        windows: system
+        default: sqlite3
+      name:
+        windows: winsqlite3
+        default: sqlite3
