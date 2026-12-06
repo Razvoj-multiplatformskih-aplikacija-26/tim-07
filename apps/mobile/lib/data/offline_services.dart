@@ -67,12 +67,24 @@ final class OfflineServices {
 
   /// U memoriji, bez baze i servera: testovi i demo režim. Operacije se "šalju" odmah, a otkazivanje se primenjuje
   /// na [reservations], ako su dati.
-  factory OfflineServices.inMemory({ReservationRepository? reservations}) {
+  factory OfflineServices.inMemory({
+    ReservationRepository? reservations,
+    SportsFieldRepository? fields,
+  }) {
     late OfflineServices services;
     UserId? currentUser() => services.user;
     return services = OfflineServices(
-      fields: InMemoryFieldsFeed(load: () async => const []),
-      reservations: InMemoryMyReservationsFeed(load: () async => const []),
+      fields: InMemoryFieldsFeed(
+        load: () async => fields == null ? const [] : fields.getPublicFields(),
+        loadOne: (id) async => fields?.getFieldById(id),
+      ),
+      reservations: InMemoryMyReservationsFeed(
+        load: () async {
+          final user = currentUser();
+          if (reservations == null || user == null) return const [];
+          return reservations.getReservationsByUser(user);
+        },
+      ),
       favorites: InMemoryFavoritesFeed(load: () async => const {}),
       queue: InMemoryOperationQueue(
         sender: _DeliveringSender(reservations),

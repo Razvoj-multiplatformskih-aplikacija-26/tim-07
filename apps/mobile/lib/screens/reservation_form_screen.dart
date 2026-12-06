@@ -94,9 +94,7 @@ class _ReservationFormViewState extends State<_ReservationFormView> {
           const SnackBar(content: Text('Rezervacija je uspešno kreirana!')),
         );
         // Spisak mojih rezervacija se osvežava sa novom rezervacijom.
-        context.read<ReservationBloc>().add(
-          UserReservationsRequested(widget.user.id),
-        );
+        context.read<MyReservationsBloc>().add(const MyReservationsRefreshed());
         Navigator.of(context).pop();
       case ReservationFormRejected(:final message) ||
           ReservationFormFailed(:final message):

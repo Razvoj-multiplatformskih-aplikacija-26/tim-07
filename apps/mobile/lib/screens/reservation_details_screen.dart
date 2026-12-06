@@ -20,12 +20,8 @@ class ReservationDetailsScreen extends StatelessWidget {
 
   static const title = 'Detalji rezervacije';
 
-  void _reload(BuildContext context) {
-    final user = context.readUser;
-    if (user == null) return;
-
-    context.read<ReservationBloc>().add(UserReservationsRequested(user.id));
-  }
+  void _reload(BuildContext context) =>
+      context.read<MyReservationsBloc>().add(const MyReservationsRefreshed());
 
   @override
   Widget build(BuildContext context) {
@@ -33,14 +29,14 @@ class ReservationDetailsScreen extends StatelessWidget {
     final user = context.watchUser;
     if (user == null) return const SizedBox.shrink();
 
-    return BlocBuilder<ReservationBloc, ReservationState>(
+    return BlocBuilder<MyReservationsBloc, MyReservationsState>(
       builder: (context, state) {
         return switch (state) {
-          ReservationInitial() || ReservationLoading() => Scaffold(
+          MyReservationsInitial() || MyReservationsLoading() => Scaffold(
             appBar: AppBar(title: const Text(title)),
             body: const Center(child: CircularProgressIndicator()),
           ),
-          ReservationError(:final message) => Scaffold(
+          MyReservationsError(:final message) => Scaffold(
             appBar: AppBar(title: const Text(title)),
             body: Center(
               child: Column(
@@ -57,11 +53,7 @@ class ReservationDetailsScreen extends StatelessWidget {
               ),
             ),
           ),
-          ReservationEmpty() => const MessageScreen(
-            title: title,
-            message: 'Rezervacija nije pronađena.',
-          ),
-          ReservationLoaded(:final reservations) => _body(
+          MyReservationsLoaded(:final reservations) => _body(
             context,
             reservations,
             user,
@@ -78,8 +70,7 @@ class ReservationDetailsScreen extends StatelessWidget {
   ) {
     Reservation? reservation;
     for (final candidate in reservations) {
-      if (candidate.id == reservationId &&
-          candidate.userId == user.id) {
+      if (candidate.id == reservationId && candidate.userId == user.id) {
         reservation = candidate;
       }
     }

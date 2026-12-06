@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:domain/domain.dart';
 import 'package:messages/messages.dart';
@@ -13,6 +15,10 @@ import 'fields_state.dart';
 final class FieldsBloc extends Bloc<FieldsEvent, FieldsState> {
   final SportsFieldRepository repository;
   final LocationSource location;
+  final FieldsFeed? feed;
+  StreamSubscription<Synced<List<SportsField>>?>? _watch;
+  Synced<List<SportsField>>? _stored;
+  String? _refreshFailure;
 
   var _filters = const FieldFilters();
   GeoPoint? _origin;
@@ -24,8 +30,10 @@ final class FieldsBloc extends Bloc<FieldsEvent, FieldsState> {
   FieldsBloc({
     required this.repository,
     this.location = const NoLocationSource(),
+    this.feed,
   }) : super(const FieldsInitial()) {
     on<FieldsRequested>(_onRequested);
+    on<FieldsStored>(_onStored);
     on<FieldsSearchChanged>(
       (event, emit) =>
           _onFiltersChanged(emit, _filters.copyWith(query: event.query)),
@@ -52,6 +60,8 @@ final class FieldsBloc extends Bloc<FieldsEvent, FieldsState> {
     FieldsRequested event,
     Emitter<FieldsState> emit,
   ) async {
+    final feed = this.feed;
+    if (feed != null) return _onRequestedFromFeed(feed, emit);
     final request = ++_request;
     emit(
       FieldsLoading(
@@ -100,6 +110,87 @@ final class FieldsBloc extends Bloc<FieldsEvent, FieldsState> {
     }
   }
 
+  Future<void> _onRequestedFromFeed(
+    FieldsFeed feed,
+    Emitter<FieldsState> emit,
+  ) async {
+    _watch ??= feed.watchFields().listen((stored) => add(FieldsStored(stored)));
+    if (_stored == null) {
+      emit(
+        FieldsLoading(
+          filters: _filters,
+          origin: _origin,
+          locationNotice: _notice,
+        ),
+      );
+    }
+    try {
+      await feed.refreshFields();
+      _refreshFailure = null;
+    } catch (error) {
+      _refreshFailure = describeError(error);
+      if (_stored == null) {
+        emit(
+          FieldsError(
+            _refreshFailure!,
+            filters: _filters,
+            origin: _origin,
+            locationNotice: _notice,
+          ),
+        );
+        return;
+      }
+    }
+    final stored = _stored;
+    if (stored != null) _show(emit, stored);
+  }
+
+  void _onStored(FieldsStored event, Emitter<FieldsState> emit) {
+    _stored = event.stored;
+    final stored = event.stored;
+    if (stored != null) {
+      _show(emit, stored);
+    } else if (state is FieldsLoaded || state is FieldsEmpty) {
+      emit(
+        FieldsLoading(
+          filters: _filters,
+          origin: _origin,
+          locationNotice: _notice,
+        ),
+      );
+    }
+  }
+
+  void _show(Emitter<FieldsState> emit, Synced<List<SportsField>> stored) {
+    final fields = stored.value;
+    final sport = _filters.sport;
+    if (sport != null && !availableSports(fields).contains(sport)) {
+      _filters = _filters.copyWith(clearSport: true);
+    }
+    emit(
+      fields.isEmpty
+          ? FieldsEmpty(
+              filters: _filters,
+              origin: _origin,
+              locationNotice: _notice,
+            )
+          : FieldsLoaded(
+              fields: fields,
+              filters: _filters,
+              origin: _origin,
+              locationNotice: _notice,
+              refreshedAt: stored.refreshedAt,
+              refreshFailure: _refreshFailure,
+            ),
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    await _watch?.cancel();
+    return super.close();
+  }
+
   Future<void> _onSortChanged(
     FieldsSortChanged event,
     Emitter<FieldsState> emit,
@@ -144,6 +235,8 @@ final class FieldsBloc extends Bloc<FieldsEvent, FieldsState> {
           filters: filters,
           origin: _origin,
           locationNotice: _notice,
+          refreshedAt: current.refreshedAt,
+          refreshFailure: current.refreshFailure,
         ),
       );
     } else if (locationChanged) {

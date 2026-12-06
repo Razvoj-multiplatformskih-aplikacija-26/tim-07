@@ -56,6 +56,10 @@ final class AvailabilityError extends AvailabilityState {
   List<Object?> get props => [...super.props, message];
 }
 
+final class AvailabilityNeedsConnection extends AvailabilityState {
+  const AvailabilityNeedsConnection({required super.day});
+}
+
 /// Teren tog dana ne radi, pa nema nijednog termina. Nije isto što i dan u
 /// kome su svi termini zauzeti.
 final class AvailabilityEmpty extends AvailabilityState {
@@ -122,6 +126,9 @@ final class AvailabilityBloc
             ? AvailabilityEmpty(day: day)
             : AvailabilityLoaded(slots: slots, day: day),
       );
+    } on ServerUnreachableException {
+      if (request != _request) return;
+      emit(AvailabilityNeedsConnection(day: day));
     } catch (error) {
       if (request != _request) return;
       emit(AvailabilityError(describeError(error), day: day));

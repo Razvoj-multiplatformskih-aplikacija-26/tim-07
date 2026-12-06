@@ -2,6 +2,7 @@ import 'package:blocs/blocs.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:messages/messages.dart';
 import 'package:go_router/go_router.dart';
 
 import '../text/field_texts.dart';
@@ -170,6 +171,22 @@ class _Availability extends StatelessWidget {
           AvailabilityError(:final message) => Column(
             children: [
               Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Pokušaj ponovo'),
+              ),
+            ],
+          ),
+          AvailabilityNeedsConnection() => Column(
+            children: [
+              const Icon(Icons.cloud_off),
+              const SizedBox(height: 8),
+              const Text(
+                newReservationNeedsConnectionMessage,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: onRetry,

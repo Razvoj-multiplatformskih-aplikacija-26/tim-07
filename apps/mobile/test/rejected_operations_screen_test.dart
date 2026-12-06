@@ -40,9 +40,16 @@ void main() {
     addTearDown(tester.view.reset);
 
     sender = _Refusing();
+    final reservations = createMobileRepository(delay: Duration.zero);
+    final fieldRepository = createMobileFieldRepository(delay: Duration.zero);
     offline = OfflineServices(
-      fields: InMemoryFieldsFeed(load: () async => const []),
-      reservations: InMemoryMyReservationsFeed(load: () async => const []),
+      fields: InMemoryFieldsFeed(
+        load: fieldRepository.getPublicFields,
+        loadOne: fieldRepository.getFieldById,
+      ),
+      reservations: InMemoryMyReservationsFeed(
+        load: () => reservations.getReservationsByUser(_user.id),
+      ),
       favorites: InMemoryFavoritesFeed(load: () async => const {}),
       queue: InMemoryOperationQueue(
         sender: sender,
@@ -51,7 +58,6 @@ void main() {
     );
     final auth = createMobileAuthRepository(delay: Duration.zero);
     await auth.logIn(email: _user.email, password: MobileDemoData.demoPassword);
-    final reservations = createMobileRepository(delay: Duration.zero);
 
     await tester.pumpWidget(
       MyApp(
@@ -60,7 +66,7 @@ void main() {
           reservations: reservations,
           delay: Duration.zero,
         ),
-        fieldRepository: createMobileFieldRepository(delay: Duration.zero),
+        fieldRepository: fieldRepository,
         scheduleRepository: createMobileScheduleRepository(),
         authRepository: auth,
         initialLocation: location,

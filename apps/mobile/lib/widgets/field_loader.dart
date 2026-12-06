@@ -24,9 +24,10 @@ class FieldLoader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) =>
-          FieldDetailsBloc(repository: context.read<SportsFieldRepository>())
-            ..add(FieldDetailsRequested(fieldId)),
+      create: (context) => FieldDetailsBloc(
+        repository: context.read<SportsFieldRepository>(),
+        feed: context.read<FieldsFeed>(),
+      )..add(FieldDetailsRequested(fieldId)),
       child: BlocBuilder<FieldDetailsBloc, FieldDetailsState>(
         builder: (context, state) {
           return switch (state) {
