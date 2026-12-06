@@ -41,7 +41,7 @@ Bez mreže ekrani koji rade samo uz mrežu kažu „Nova rezervacija traži vezu
 
 **Implementacija (T77).** `FieldsBloc` i `FieldDetailsBloc` dobijaju `FieldsFeed`, a novi `MyReservationsBloc` čita `MyReservationsFeed`. Ekran prikazuje ono što je u lokalnoj bazi, a osvežavanje sa servera samo upisuje u bazu. Kada osvežavanje ne uspe, sačuvani podaci ostaju na ekranu, a razlog je u stanju (`refreshFailure`). Greška se prikazuje samo kada u bazi još ništa nema. Slobodni termini bez veze daju stanje `AvailabilityNeedsConnection`.
 
-**Implementacija (T78).** Na vrhu svakog ekrana bez mreže (tereni, detalj terena, moje rezervacije, detalj rezervacije, omiljeni) stoji `SyncStatus`: „Na vezi sa serverom“ ili „Nema veze sa serverom“, vreme poslednjeg uspešnog osvežavanja (čuva se u lokalnoj bazi, pa ostaje i posle ponovnog pokretanja) i razlog kada osvežavanje ne uspe. Stanje veze daje isti `ConnectionCubit` kao u backoffice-u (odluka 12), a aplikacija pita `/health` na svakih 15 s, pa se prekid vidi i bez akcije korisnika. Kada se veza vrati, red dobija `nudge` (odluka 7), a tereni, rezervacije i omiljeni se ponovo čitaju sa servera. Liste se osvežavaju i povlačenjem nadole. Uređaj ne razlikuje „nema mreže“ od „server ne radi“: za korisnika je oba puta „Nema veze sa serverom“.
+**Implementacija (T78).** Na vrhu svakog ekrana bez mreže (tereni, detalj terena, moje rezervacije, detalj rezervacije, omiljeni) stoji `SyncStatus`, kao lampica u primeru Rafstoran: „Povezivanje…“ (još nije osveženo), „Na vezi sa serverom“, „Nema veze sa serverom“ (server ne odgovara) ili „Osvežavanje nije uspelo“ (server je odgovorio greškom), uz vreme poslednjeg uspešnog osvežavanja (čuva se u lokalnoj bazi, pa ostaje i posle ponovnog pokretanja) i razlog. Stanje veze daje isti `ConnectionCubit` kao u backoffice-u (odluka 12). Kao u primeru, podaci se osvežavaju na svakih 30 s i bez akcije korisnika, pa se prekid vidi sam; liste se osvežavaju i povlačenjem nadole. Kada se veza vrati, red dobija `nudge` (odluka 7), a tereni, rezervacije i omiljeni se ponovo čitaju sa servera. Uređaj ne razlikuje „nema mreže“ od „server ne radi“: za korisnika je oba puta „Nema veze sa serverom“.
 
 **Obrazloženje.** Slobodni termini zastarevaju za nekoliko sekundi, a rezervaciju odobrava server (stavka 2), pa bi njihov prikaz bez mreže obećavao nešto što ne važi.
 
@@ -64,6 +64,7 @@ Token ostaje u `session_storage` iz KT2, ne u lokalnoj bazi. Uz njega se u lokal
 
 **Odluka.**
 - **Odjava**, i ona bez mreže: briše se token, tereni, rezervacije, omiljeni i podaci o sinhronizaciji te prijave. **Red operacija i odbijene operacije ostaju**, vezani za korisnika koji ih je napravio.
+- Odjava bez veze sa serverom prvo pita „Odjaviti se bez veze sa serverom?“, jer prijava traži server, pa se posle odjave niko ne može prijaviti dok se veza ne vrati (kao u primeru Rafstoran).
 - Ako u redu ima operacija, odjava pre potvrde kaže: „Imate N izmena koje još nisu poslate. Biće poslate kada se ponovo prijavite na ovom uređaju.“
 - **Istek prijave** (`401 token_expired`): isto kao odjava, uz poruku da je prijava istekla. Red staje i čeka da se **isti korisnik** ponovo prijavi.
 - Drugi korisnik prijavljen na istom uređaju ne vidi tuđe podatke ni tuđe operacije, i red ih ne šalje u njegovo ime.
