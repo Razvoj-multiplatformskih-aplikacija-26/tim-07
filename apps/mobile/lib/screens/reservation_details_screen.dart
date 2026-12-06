@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:messages/messages.dart';
 
+import '../actions/rate_field.dart';
 import '../actions/reservation_cancel.dart';
 import '../auth/current_user.dart';
 import '../fields/field_names.dart';
@@ -150,6 +151,39 @@ class ReservationDetailsScreen extends StatelessWidget {
               label: 'Razlog otkazivanja',
               value: reservation.cancellationReason!,
             ),
+          if (reservation.status == ReservationStatus.completed) ...[
+            const SizedBox(height: 16),
+            BlocConsumer<FieldRatingBloc, FieldRatingState>(
+              listenWhen: (previous, current) =>
+                  current.error != null && current.error != previous.error,
+              listener: (context, state) => ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(state.error!))),
+              builder: (context, ratings) {
+                final waiting = ratings.isWaiting(reservation!.id);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: waiting
+                          ? null
+                          : () => rateFieldWithDialog(context, reservation!),
+                      icon: const Icon(Icons.star_outline),
+                      label: const Text('Oceni teren'),
+                    ),
+                    if (waiting)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Ocena čeka slanje.',
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
           if (reservation.isActive) ...[
             const SizedBox(height: 16),
             OutlinedButton.icon(

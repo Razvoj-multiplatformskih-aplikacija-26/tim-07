@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../text/field_texts.dart';
 import '../text/reservation_texts.dart';
+import '../widgets/favorite_button.dart';
 import '../widgets/sport_icon.dart';
 
 /// Detalj terena sa slobodnim terminima za izabrani dan.
@@ -58,7 +59,10 @@ class FieldDetailsScreen extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Detalji terena')),
+      appBar: AppBar(
+        title: const Text('Detalji terena'),
+        actions: [FavoriteButton(fieldId: field.id)],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

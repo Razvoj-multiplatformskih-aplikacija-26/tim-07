@@ -50,7 +50,15 @@ class _FieldsScreenState extends State<FieldsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sportski tereni'),
-        actions: const [AccountButton(), FieldsSimulationMenu()],
+        actions: [
+          IconButton(
+            tooltip: 'Omiljeni tereni',
+            icon: const Icon(Icons.favorite_border),
+            onPressed: () => context.push('/favorites'),
+          ),
+          const AccountButton(),
+          const FieldsSimulationMenu(),
+        ],
       ),
       body: BlocBuilder<FieldsBloc, FieldsState>(
         builder: (context, state) {

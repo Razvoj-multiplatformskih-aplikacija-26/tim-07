@@ -7,7 +7,9 @@ import 'package:messages/messages.dart';
 import 'package:session_storage/session_storage.dart';
 import 'package:terenzo_location/terenzo_location.dart';
 
+import 'data/local/app_database.dart';
 import 'data/mobile_server.dart';
+import 'data/offline_services.dart';
 import 'navigation/app_router.dart';
 import 'server_address.dart';
 import 'theme/app_theme.dart';
@@ -20,8 +22,14 @@ void main() {
     session: createSessionStore(),
   );
 
+  final offline = OfflineServices.onDevice(
+    database: AppDatabase.onDevice(),
+    server: server,
+  );
+
   runApp(
     MyApp(
+      offline: offline,
       repository: server.reservations,
       availabilityRepository: server.availability,
       fieldRepository: server.fields,
@@ -44,6 +52,9 @@ class MyApp extends StatefulWidget {
 
   final LocationSource locationSource;
 
+  /// Lokalni feed-ovi i trajni red. Bez njih (testovi, demo) radi u memoriji.
+  final OfflineServices? offline;
+
   const MyApp({
     super.key,
     required this.repository,
@@ -53,6 +64,7 @@ class MyApp extends StatefulWidget {
     required this.authRepository,
     this.initialLocation = '/',
     this.locationSource = const NoLocationSource(),
+    this.offline,
   });
 
   @override
@@ -77,6 +89,20 @@ class _MyAppState extends State<MyApp> {
     location: widget.locationSource,
   )..add(const FieldsRequested());
 
+  late final OfflineServices _offline =
+      widget.offline ?? OfflineServices.inMemory();
+
+  late final FavoritesBloc _favorites = FavoritesBloc(
+    feed: _offline.favorites,
+    queue: _offline.queue,
+    nudge: _offline.runner.nudge,
+  );
+
+  late final FieldRatingBloc _ratings = FieldRatingBloc(
+    queue: _offline.queue,
+    nudge: _offline.runner.nudge,
+  );
+
   late final AuthRefresh _refresh = AuthRefresh(_auth.stream);
 
   late final GoRouter _router = AppRouter.create(
@@ -91,6 +117,9 @@ class _MyAppState extends State<MyApp> {
     _refresh.dispose();
     _reservations.close();
     _fields.close();
+    _favorites.close();
+    _ratings.close();
+    _offline.runner.stop();
     _auth.close();
     super.dispose();
   }
@@ -101,8 +130,17 @@ class _MyAppState extends State<MyApp> {
     final user = state.user;
     if (user != null) {
       _reservations.add(UserReservationsRequested(user.id));
+      // Red šalje samo operacije prijavljenog korisnika, bez akcije korisnika.
+      _offline.user = user.id;
+      _favorites.add(const FavoritesStarted());
+      _ratings.add(const FieldRatingStarted());
+      _offline.runner.start();
     } else if (state is! AuthUnknown && state is! AuthSigningIn) {
       _reservations.add(const ReservationsCleared());
+      _offline.runner.stop();
+      _offline.user = null;
+      _favorites.add(const FavoritesCleared());
+      _ratings.add(const FieldRatingCleared());
     }
   }
 
@@ -144,6 +182,8 @@ class _MyAppState extends State<MyApp> {
           BlocProvider.value(value: _auth),
           BlocProvider.value(value: _reservations),
           BlocProvider.value(value: _fields),
+          BlocProvider.value(value: _favorites),
+          BlocProvider.value(value: _ratings),
         ],
         child: MultiBlocListener(
           listeners: [
