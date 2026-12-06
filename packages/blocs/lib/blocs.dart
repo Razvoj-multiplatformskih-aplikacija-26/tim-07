@@ -30,3 +30,4 @@ export 'src/offline/queue_runner.dart';
 export 'src/offline/rereading_sender.dart';
 export 'src/offline/favorites_bloc.dart';
 export 'src/offline/field_rating_bloc.dart';
+export 'src/offline/reservation_cancellation_bloc.dart';
