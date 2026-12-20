@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:blocs/blocs.dart';
 import 'package:contract/contract.dart';
 import 'package:domain/domain.dart';
@@ -48,6 +50,21 @@ final class _Favorites implements FavoriteRepository {
   @override
   Future<Set<FieldId>> getFavorites() async =>
       failure == null ? favorites : throw failure!;
+
+  @override
+  Future<void> addFavorite(FieldId id) async {}
+
+  @override
+  Future<void> removeFavorite(FieldId id) async {}
+}
+
+final class _SlowFavorites implements FavoriteRepository {
+  _SlowFavorites(this._answer);
+
+  final Future<Set<FieldId>> _answer;
+
+  @override
+  Future<Set<FieldId>> getFavorites() => _answer;
 
   @override
   Future<void> addFavorite(FieldId id) async {}
@@ -320,6 +337,24 @@ void main() {
         currentUser: () => signedIn,
         clock: () => at,
       );
+    });
+
+    test('odgovor koji stigne posle odjave se ne upisuje', () async {
+      final slow = Completer<Set<FieldId>>();
+      final feed = DriftFavoritesFeed(
+        database: database,
+        repository: _SlowFavorites(slow.future),
+        currentUser: () => signedIn,
+        clock: () => at,
+      );
+
+      final refreshing = feed.refreshFavorites();
+      signedIn = null;
+      slow.complete({const FieldId(1)});
+      await refreshing;
+
+      final stored = await database.select(database.favoriteFields).get();
+      expect(stored, isEmpty);
     });
 
     test('osvežavanje upisuje omiljene, ekran ih dobija kroz tok', () async {

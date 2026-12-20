@@ -3,15 +3,19 @@ package rs.terenzo.terenzo_location
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.net.Uri
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -90,8 +94,19 @@ class TerenzoLocationPlugin :
             callback(Result.success(unavailable()))
             return
         }
+        if (askedBefore(context) &&
+            !binding.activity.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) &&
+            !binding.activity.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
+        ) {
+            // „Ne pitaj ponovo“: sistem više ne prikazuje dijalog, pa korisnika vodimo u podešavanja aplikacije,
+            // gde dozvolu može da uključi. Pri sledećem traženju lokacije čita se normalno.
+            openAppSettings(binding.activity)
+            callback(Result.success(denied()))
+            return
+        }
         waitingForPermission.add(callback)
         if (waitingForPermission.size == 1) {
+            markAsked(context)
             binding.activity.requestPermissions(
                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
                 PERMISSION_REQUEST,
@@ -117,6 +132,21 @@ class TerenzoLocationPlugin :
             }
         }
         return true
+    }
+
+    private fun askedBefore(context: Context) =
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getBoolean(ASKED, false)
+
+    private fun markAsked(context: Context) =
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
+
+    private fun openAppSettings(activity: Activity) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
+        try {
+            activity.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            // Bez podešavanja ostaje samo poruka da lokacija nije dozvoljena.
+        }
     }
 
     private fun answerAll(result: NativeLocation) {
@@ -229,6 +259,8 @@ class TerenzoLocationPlugin :
 
     private companion object {
         const val PERMISSION_REQUEST = 7301
+        const val PREFERENCES = "terenzo_location"
+        const val ASKED = "permission_asked"
         const val TIMEOUT_MS = 10_000L
     }
 }

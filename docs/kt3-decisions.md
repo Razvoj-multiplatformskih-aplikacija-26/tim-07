@@ -145,7 +145,7 @@ Operacije se šalju jedna po jedna, redom kojim su nastale, i samo operacije pri
 - **Sukob:** igrač bez mreže otkaže rezervaciju „na čekanju“, a vlasnik je u međuvremenu **potvrdi**. Kada se veza vrati, otkazivanje se odbija sa `409 invalid_status_transition`, uz to ko je i kada promenio rezervaciju. Igrač je otkazao zato što vlasnik nije odgovarao, a sada ima potvrđen termin, pa odluku ponovo donosi on.
 - **Ista namera:** obe strane žele isti ishod. Igrač otkaže, a vlasnik je u međuvremenu odbio ili otkazao istu rezervaciju. Server vraća `200` sa trenutnim stanjem i ne beleži novu promenu; razlog i vreme ostaju od prve izmene.
 - Isto važi za omiljene: dodavanje već omiljenog i uklanjanje neomiljenog nisu greška.
-- Druga ocena iste rezervacije nije ista namera, nego greška `409 already_reviewed`, jer bi druga ocena tiho zamenila prvu.
+- Druga ocena iste rezervacije nije ista namera, nego greška `409 already_rated`, jer bi druga ocena tiho zamenila prvu.
 
 Posle sinhronizacije oba uređaja prikazuju stanje sa servera.
 
@@ -162,7 +162,7 @@ Posle sinhronizacije oba uređaja prikazuju stanje sa servera.
 ## 10. Gde korisnik vidi odbijanje i šta može dalje
 
 **Odluka.**
-- Odbijena operacija se upisuje u lokalnu tabelu odbijenih: šta je pokušano, razlog, ko je i kada promenio podatak (ako je sukob).
+- Odbijena operacija se upisuje kao odbijena u lokalnu tabelu reda (`queued_operations`, kolone `rejected_at` i `rejection`): šta je pokušano, razlog, ko je i kada promenio podatak (ako je sukob).
 - Dok postoji bar jedna odbijena operacija, iznad donje navigacije glavnih ekrana (Početna, Tereni, Rezervacije) stoji obaveštenje „N izmena nije primenjeno“. Važi i posle gašenja aplikacije, i kada korisnik nije na ekranu te operacije.
 - Klik vodi na ekran `/rejected` sa spiskom odbijenih izmena i razlogom, bez tehničkog teksta (`RejectedOperationsBloc`).
 - Korisnik može da otvori rezervaciju ili teren i ponovi radnju nad novim stanjem, ili da potvrdi da je video odbijanje (jedno ili sva), i ono nestaje iz lokalne baze.

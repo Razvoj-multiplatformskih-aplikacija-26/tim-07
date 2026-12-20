@@ -194,6 +194,8 @@ final class DriftMyReservationsFeed implements MyReservationsFeed {
     }
     final oldest = _clock().subtract(keepFor);
     await _database.transaction(() async {
+      // Odgovor koji stigne posle odjave (ili prijave drugog korisnika) se ne upisuje.
+      if (currentUser() != user) return;
       await (_database.delete(
         _database.cachedReservations,
       )..where((row) => row.userId.equals(user.value))).go();
@@ -297,6 +299,8 @@ final class DriftFavoritesFeed implements FavoritesFeed {
       rethrow;
     }
     await _database.transaction(() async {
+      // Odgovor koji stigne posle odjave (ili prijave drugog korisnika) se ne upisuje.
+      if (currentUser() != user) return;
       await (_database.delete(
         _database.favoriteFields,
       )..where((row) => row.userId.equals(user.value))).go();

@@ -43,6 +43,10 @@ final class OfflineAuthRepository implements AuthRepository {
         await _save(session);
       }
       return session;
+    } on ServerRejectedException catch (error) {
+      // Server je odgovorio da nalog više ne važi (deaktiviran): sačuvana prijava ne sme da ostane.
+      if (error.error.code == ErrorCodes.accountDeactivated) await _clear();
+      rethrow;
     } on ServerUnreachableException {
       // Nema veze: ako postoji prijava sačuvana pre gašenja, koristi se ona.
       final saved = await _saved();
@@ -58,7 +62,7 @@ final class OfflineAuthRepository implements AuthRepository {
   }
 
   @override
-  Stream<void> get expirations => inner.expirations;
+  Stream<void> get expirations => inner.expirations.asyncMap((_) => _clear());
 
   Future<void> _save(UserSession session) => _database
       .into(_database.savedSessions)

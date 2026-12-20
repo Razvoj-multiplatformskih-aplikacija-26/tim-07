@@ -37,6 +37,7 @@ dart run pigeon --input pigeons/location_api.dart
 - **Android:** `ACCESS_COARSE_LOCATION` i `ACCESS_FINE_LOCATION` su u manifestu plugina i spajaju se u aplikaciju.
   Dijalog dozvole prikazuje nativni kod kada dozvola još ne postoji. Uz približnu dozvolu čita se samo mrežni izvor.
   Poslednja poznata lokacija koristi se samo kada novo čitanje ne stigne za 10 s ili su servisi isključeni.
+- **Odbijena trajno** („Ne pitaj ponovo“ na Androidu, odbijena dozvola na iOS-u): sistem više ne prikazuje dijalog, pa dugme „Dozvoli“ otvara podešavanja aplikacije, a lokacija se čita pri sledećem dodiru.
 - **iOS:** aplikacija mora da ima `NSLocationWhenInUseUsageDescription` u `Info.plist`
   (npr. „Terenzo koristi vašu lokaciju da poređa terene po udaljenosti.“). Mobilna aplikacija trenutno nema `ios/`
   folder, pa se taj ključ dodaje kada se napravi.

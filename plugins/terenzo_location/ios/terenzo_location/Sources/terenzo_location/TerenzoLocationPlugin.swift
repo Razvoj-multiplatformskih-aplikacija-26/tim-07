@@ -37,7 +37,13 @@ public class TerenzoLocationPlugin: NSObject, FlutterPlugin, LocationHostApi, CL
   private func locate(completion: @escaping (Result<NativeLocation, Error>) -> Void) {
     DispatchQueue.main.async {
       switch self.manager.authorizationStatus {
-      case .denied, .restricted:
+      case .denied:
+        // Sistem više ne pita: korisnika vodimo u podešavanja aplikacije, gde dozvolu može da uključi.
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+          UIApplication.shared.open(url)
+        }
+        completion(.success(NativeLocation(status: .denied)))
+      case .restricted:
         completion(.success(NativeLocation(status: .denied)))
       case .notDetermined:
         self.waiting.append(completion)
