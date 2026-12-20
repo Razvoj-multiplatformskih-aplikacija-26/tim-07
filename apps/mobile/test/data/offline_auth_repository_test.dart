@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:blocs/blocs.dart';
+import 'package:contract/contract.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:messages/messages.dart';
@@ -14,6 +15,8 @@ final class _Server implements AuthRepository {
   var reachable = true;
   var tokenStored = false;
   var tokenValid = true;
+  Object? restoreError;
+  final expired = StreamController<void>.broadcast();
 
   @override
   Future<UserSession> logIn({
@@ -29,6 +32,7 @@ final class _Server implements AuthRepository {
   Future<UserSession?> restore() async {
     if (!tokenStored) return null;
     if (!reachable) throw const ServerUnreachableException();
+    if (restoreError != null) throw restoreError!;
     if (!tokenValid) {
       tokenStored = false;
       return null;
@@ -40,7 +44,7 @@ final class _Server implements AuthRepository {
   Future<void> logOut() async => tokenStored = false;
 
   @override
-  Stream<void> get expirations => const Stream.empty();
+  Stream<void> get expirations => expired.stream;
 }
 
 void main() {
@@ -102,6 +106,32 @@ void main() {
     await auth.logIn(email: 'ana@terenzo.rs', password: 'x');
     server.tokenValid = false;
     expect(await auth.restore(), isNull);
+
+    server
+      ..tokenStored = true
+      ..reachable = false;
+    expect(auth.restore, throwsA(isA<ServerUnreachableException>()));
+  });
+
+  test('deaktiviran nalog briše sačuvanu prijavu', () async {
+    await auth.logIn(email: 'ana@terenzo.rs', password: 'x');
+    server.restoreError = const ServerRejectedException(
+      ErrorDto(code: ErrorCodes.accountDeactivated),
+    );
+    await expectLater(auth.restore, throwsA(isA<ServerRejectedException>()));
+
+    server
+      ..restoreError = null
+      ..tokenStored = true
+      ..reachable = false;
+    expect(auth.restore, throwsA(isA<ServerUnreachableException>()));
+  });
+
+  test('istek prijave dok aplikacija radi briše sačuvanu prijavu', () async {
+    await auth.logIn(email: 'ana@terenzo.rs', password: 'x');
+    final seen = auth.expirations.first;
+    server.expired.add(null);
+    await seen;
 
     server
       ..tokenStored = true

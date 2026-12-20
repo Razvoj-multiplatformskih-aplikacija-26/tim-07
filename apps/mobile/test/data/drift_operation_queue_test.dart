@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:contract/contract.dart';
 import 'package:domain/domain.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:messages/messages.dart';
@@ -155,6 +155,24 @@ void main() {
 
       await queue.acknowledge(queued.key);
       expect(await queue.watchQueue().first, isEmpty);
+    });
+
+    test('oštećen razlog odbijanja ne ruši čitanje reda', () async {
+      final sender = ScriptedSender([const RefusedByServer('x')]);
+      final queue = queueWith(sender);
+      final first = await queue.enqueue(const AddFavorite(FieldId(1)));
+      await queue.send();
+      await (database.update(
+        database.queuedOperations,
+      )..where((row) => row.key.equals(first.key))).write(
+        const QueuedOperationsCompanion(rejection: Value('{nije json')),
+      );
+
+      final read = await queue.watchQueue().first;
+
+      expect(read, hasLength(1));
+      expect(read.single.isRejected, isTrue);
+      expect(read.single.rejection!.reason, isNull);
     });
 
     test('potvrda ne briše operaciju koja još čeka slanje', () async {

@@ -138,9 +138,19 @@ final class DriftOperationQueue implements OperationQueue {
       rejection: rejectedAt == null
           ? null
           : OperationRejection(
-              reason: decodeRejection(row.rejection),
+              reason: _readReason(row.rejection),
               at: rejectedAt,
             ),
     );
+  }
+
+  /// Oštećen razlog ne sme da sruši čitanje celog reda: operacija ostaje odbijena, bez razloga ("Server je odbio
+  /// izmenu."), i korisnik je i dalje vidi i može da je potvrdi.
+  static Object? _readReason(String? stored) {
+    try {
+      return decodeRejection(stored);
+    } on FormatException {
+      return null;
+    }
   }
 }
