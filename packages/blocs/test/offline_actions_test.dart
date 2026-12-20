@@ -137,6 +137,22 @@ void main() {
       await bloc.close();
     });
 
+    test('kada ocena stigne na server, ekran dobija rezervaciju sa dodeljenom ocenom', () async {
+      var delivered = 0;
+      sender.outcome = const Delivered();
+      final bloc = FieldRatingBloc(queue: queue, nudge: queue.send, onDelivered: () async => delivered++)
+        ..add(const FieldRatingStarted());
+      await settle();
+
+      bloc.add(FieldRatingSubmitted(reservation: reservation(ReservationStatus.completed), rating: 5));
+      await settle();
+      await queue.send();
+      await settle();
+
+      expect(delivered, 1);
+      await bloc.close();
+    });
+
     test('rezervacija koja nije završena ili ocena van opsega se ne upisuju u red', () async {
       final bloc = create();
       await settle();

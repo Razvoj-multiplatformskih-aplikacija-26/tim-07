@@ -133,6 +133,9 @@ class _MyAppState extends State<MyApp> {
   late final FieldRatingBloc _ratings = FieldRatingBloc(
     queue: _offline.queue,
     nudge: _offline.runner.nudge,
+    // Ocena je stigla na server: rezervacije se ponovo čitaju, pa ekran pokazuje dodeljenu ocenu.
+    onDelivered: () async =>
+        _myReservations.add(const MyReservationsRefreshed()),
   );
 
   late final ReservationCancellationBloc

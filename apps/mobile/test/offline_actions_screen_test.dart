@@ -30,7 +30,11 @@ final _user = MobileDemoData.accounts[0].user;
 void main() {
   late _NoConnection sender;
 
-  Future<void> pumpApp(WidgetTester tester, {required String location}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    required String location,
+    int? ratedReservation,
+  }) async {
     tester.view.physicalSize = const Size(500, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -45,7 +49,15 @@ void main() {
         loadOne: fieldRepository.getFieldById,
       ),
       reservations: InMemoryMyReservationsFeed(
-        load: () => reservations.getReservationsByUser(_user.id),
+        load: () async => [
+          for (final reservation in await reservations.getReservationsByUser(
+            _user.id,
+          ))
+            if (reservation.id.value == ratedReservation)
+              reservation.copyWith(fieldRating: 4)
+            else
+              reservation,
+        ],
       ),
       favorites: InMemoryFavoritesFeed(load: () async => const {}),
       queue: InMemoryOperationQueue(
@@ -122,6 +134,16 @@ void main() {
       sender.sent.single.$1,
       const RateField(reservationId: ReservationId(6), rating: 4),
     );
+  });
+
+  testWidgets('ocenjena rezervacija pokazuje dodeljenu ocenu, bez dugmeta za ocenu', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: '/reservations/6', ratedReservation: 6);
+
+    expect(find.text('Oceni teren'), findsNothing);
+    expect(find.text('Tvoja ocena terena'), findsOneWidget);
+    expect(find.text('4/5'), findsOneWidget);
   });
 
   testWidgets('rezervacija koja nije završena se ne nudi za ocenu', (

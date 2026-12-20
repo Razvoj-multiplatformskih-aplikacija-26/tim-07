@@ -146,6 +146,14 @@ class ReservationDetailsScreen extends StatelessWidget {
                 ..showSnackBar(SnackBar(content: Text(state.error!))),
               builder: (context, ratings) {
                 final waiting = ratings.isWaiting(reservation!.id);
+                final given = reservation.fieldRating;
+                if (given != null) {
+                  return _DetailRow(
+                    icon: Icons.star,
+                    label: 'Tvoja ocena terena',
+                    value: '$given/5',
+                  );
+                }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
