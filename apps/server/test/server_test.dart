@@ -1058,6 +1058,21 @@ void main() {
       expect(await ratingsOf(played), 1);
     });
 
+    test('the rating a user gave comes back with their reservation, and only with theirs', () async {
+      final token = await logIn('test4@terenzo.rs');
+      final played = await playedBy('test4@terenzo.rs', 2);
+
+      Future<int?> ratingShown() async {
+        final listed = await http.get(base.replace(path: ApiPaths.reservations), headers: as(token));
+        final page = PageDto.fromJson(jsonDecode(listed.body) as Map<String, Object?>, ReservationDto.fromJson);
+        return page.items.singleWhere((reservation) => reservation.id == played).fieldRating;
+      }
+
+      expect(await ratingShown(), isNull);
+      await rate(token, played, const RateFieldRequestDto(rating: 4).toJson());
+      expect(await ratingShown(), 4);
+    });
+
     test('a reservation that is not finished cannot be rated', () async {
       final token = await logIn('test4@terenzo.rs');
       final upcoming = reservationOf(await reserve(token, await fieldId('Arena Fudbal'), day(28, 10), day(28, 11)));

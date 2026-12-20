@@ -24,6 +24,9 @@ final class ReservationDto {
   /// dobija bez ovoga.
   final UserDto? customer;
 
+  /// Ocena terena (1-5) koju je rezervisao dao za ovu rezervaciju; nema je dok teren nije ocenjen.
+  final int? fieldRating;
+
   const ReservationDto({
     required this.id,
     required this.fieldId,
@@ -37,6 +40,7 @@ final class ReservationDto {
     this.cancellationReason,
     required this.createdAt,
     this.customer,
+    this.fieldRating,
   });
 
   Map<String, Object?> toJson() => {
@@ -53,6 +57,7 @@ final class ReservationDto {
     'cancellationReason': ?cancellationReason,
     'createdAt': instantToJson(createdAt),
     if (customer case final customer?) 'customer': customer.toJson(),
+    'fieldRating': ?fieldRating,
   };
 
   factory ReservationDto.fromJson(Map<String, Object?> json) => ReservationDto(
@@ -72,6 +77,7 @@ final class ReservationDto {
       final Map<String, Object?> object => UserDto.fromJson(object),
       _ => throw FormatException('Expected "customer" to be an object', json),
     },
+    fieldRating: jsonOptionalInt(json, 'fieldRating'),
   );
 }
 

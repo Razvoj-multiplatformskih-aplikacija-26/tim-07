@@ -56,10 +56,13 @@ final class FieldRatingBloc extends Bloc<FieldRatingEvent, FieldRatingState> {
   final OperationQueue queue;
   final Future<void> Function() nudge;
 
+  /// Ocena je stigla na server: ekrani dobijaju rezervaciju sa dodeljenom ocenom.
+  final Future<void> Function() onDelivered;
+
   StreamSubscription<List<QueuedOperation>>? _subscription;
   var _queued = const <QueuedOperation>[];
 
-  FieldRatingBloc({required this.queue, required this.nudge}) : super(const FieldRatingState()) {
+  FieldRatingBloc({required this.queue, required this.nudge, this.onDelivered = _nothing}) : super(const FieldRatingState()) {
     on<FieldRatingStarted>(_onStarted);
     on<FieldRatingSubmitted>(_onSubmitted);
     on<FieldRatingCleared>((event, emit) async {
@@ -71,6 +74,13 @@ final class FieldRatingBloc extends Bloc<FieldRatingEvent, FieldRatingState> {
     on<_RatingQueueChanged>((event, emit) => emit(FieldRatingState(waiting: _waiting())));
   }
 
+  static Future<void> _nothing() async {}
+
+  static Set<ReservationId> _present(List<QueuedOperation> queued) => {
+    for (final operation in queued)
+      if (operation.operation case RateField(:final reservationId)) reservationId,
+  };
+
   Set<ReservationId> _waiting() => {
     for (final queued in _queued)
       if (queued.isWaiting)
@@ -80,8 +90,10 @@ final class FieldRatingBloc extends Bloc<FieldRatingEvent, FieldRatingState> {
   Future<void> _onStarted(FieldRatingStarted event, Emitter<FieldRatingState> emit) async {
     await _subscription?.cancel();
     _subscription = queue.watchQueue().listen((queued) {
+      final delivered = _waiting().difference(_present(queued));
       _queued = queued;
       add(const _RatingQueueChanged());
+      if (delivered.isNotEmpty) unawaited(onDelivered().catchError((Object _) {}));
     });
   }
 

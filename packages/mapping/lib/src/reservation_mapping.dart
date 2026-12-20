@@ -18,6 +18,7 @@ extension ReservationMapping on Reservation {
     cancellationReason: cancellationReason,
     createdAt: createdAt,
     customer: customer?.toDto(includeContact: true),
+    fieldRating: fieldRating,
   );
 }
 
@@ -46,6 +47,7 @@ extension ReservationDtoMapping on ReservationDto {
     cancellationReason: cancellationReason,
     createdAt: createdAt.toLocal(),
     customer: customer?.toDomain(),
+    fieldRating: fieldRating,
   );
 
   /// Isto što [toDomain], ali nepoznat kod daje `null` umesto izuzetka.

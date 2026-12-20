@@ -13,7 +13,9 @@ const _fieldColumns = '''
 
 const _reservationColumns = '''
   r.id, r.field_id, r.user_id, r.start_time, r.end_time, r.total_price, r.status, r.payment_status,
-  r.checked_in_at, r.cancellation_reason, r.created_at
+  r.checked_in_at, r.cancellation_reason, r.created_at,
+  (SELECT v.rating FROM reviews v
+    WHERE v.reservation_id = r.id AND v.reviewer_id = r.user_id AND v.type = 'field') AS field_rating
 ''';
 
 const _userColumns =
@@ -570,6 +572,7 @@ Reservation _reservation(Map<String, Object?> row) => Reservation(
   checkedInAt: row['checked_in_at'] as DateTime?,
   cancellationReason: row['cancellation_reason'] as String?,
   createdAt: row['created_at']! as DateTime,
+  fieldRating: row['field_rating'] as int?,
 );
 
 TimeOfDay _timeOfDay(String value) =>

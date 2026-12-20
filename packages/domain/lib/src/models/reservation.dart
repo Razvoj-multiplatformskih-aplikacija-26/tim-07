@@ -45,6 +45,9 @@ final class Reservation {
   /// „Korisnik #id“, ne tuđe ime.
   final AppUser? customer;
 
+  /// Ocena (1-5) koju je rezervisao dao terenu za ovu rezervaciju; `null` dok teren nije ocenjen.
+  final int? fieldRating;
+
   const Reservation({
     required this.id,
     required this.fieldId,
@@ -58,6 +61,7 @@ final class Reservation {
     this.cancellationReason,
     required this.createdAt,
     this.customer,
+    this.fieldRating,
   });
 
   /// Trajanje rezervacije, bez ograničenja na 60 minuta.
@@ -95,6 +99,7 @@ final class Reservation {
     PaymentStatus? paymentStatus,
     DateTime? checkedInAt,
     String? cancellationReason,
+    int? fieldRating,
   }) {
     return Reservation(
       id: id,
@@ -109,6 +114,7 @@ final class Reservation {
       cancellationReason: cancellationReason ?? this.cancellationReason,
       createdAt: createdAt,
       customer: customer,
+      fieldRating: fieldRating ?? this.fieldRating,
     );
   }
 
@@ -126,5 +132,6 @@ final class Reservation {
     cancellationReason: cancellationReason,
     createdAt: createdAt,
     customer: customer,
+    fieldRating: fieldRating,
   );
 }
