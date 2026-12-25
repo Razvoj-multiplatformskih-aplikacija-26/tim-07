@@ -5,6 +5,7 @@ abstract final class ApiPaths {
   // Prijava.
   static const login = '/auth/login';
   static const me = '/auth/me';
+  static const accountDeletion = '/auth/me/deletion';
 
   // Javni katalog (bez prijave, odluka 8).
   static const fields = '/fields';

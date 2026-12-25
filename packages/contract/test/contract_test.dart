@@ -459,6 +459,19 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('zahtev za brisanje naloga traži lozinku', () {
+      const request = DeleteAccountRequestDto(password: 'x');
+
+      expect(
+        DeleteAccountRequestDto.fromJson(wire(request.toJson())).password,
+        'x',
+      );
+      expect(
+        () => DeleteAccountRequestDto.fromJson(const {}),
+        throwsFormatException,
+      );
+    });
   });
 
   group('statistika', () {

@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:contract/contract.dart';
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
+import 'package:domain/domain.dart' show EntityNotFound, FieldId, UserId;
 import 'package:http/http.dart' as http;
 import 'package:postgres/postgres.dart';
 import 'package:relic/relic.dart' show IOAdapter, RelicServer;
@@ -205,6 +206,28 @@ void main() {
       expect(refused.map(codeOf).toSet(), {ErrorCodes.slotTaken});
     });
 
+    test('the database itself refuses an overlapping booking, even without the check in the code', () async {
+      Future<void> insert(int user, int hour) => database.execute(
+        Sql.named('''
+          INSERT INTO reservations (field_id, user_id, start_time, end_time, total_price, status)
+          SELECT f.id, u.id, @start, @end, 3000, 'pending'
+          FROM sports_fields f, users u WHERE f.name = 'Arena Fudbal' AND u.email = @email
+        '''),
+        parameters: {
+          'start': day(48, hour).toUtc(),
+          'end': day(48, hour + 2).toUtc(),
+          'email': 'test$user@terenzo.rs',
+        },
+      );
+      await insert(1, 10);
+
+      await expectLater(
+        insert(2, 11),
+        throwsA(isA<ServerException>().having((error) => error.code, 'code', '23P01')),
+      );
+      await insert(2, 12);
+    });
+
     test('one user books the same hour on two fields from two devices at once: one booking is kept', () async {
       final token = await logIn('korisnik3@terenzo.rs');
       final arena = await fieldId('Arena Fudbal');
@@ -327,6 +350,30 @@ void main() {
 
       expect((cancel.statusCode, codeOf(cancel)), (404, ErrorCodes.notFound));
       expect(read.statusCode, 404);
+    });
+
+    test('every attempt on another user’s reservation gets 404 and leaves it unchanged', () async {
+      final ana = await logIn('korisnik1@terenzo.rs');
+      final marko = await logIn('korisnik2@terenzo.rs');
+      final otherOwner = await logIn('vlasnik2@terenzo.rs');
+      final created = reservationOf(await reserve(ana, await fieldId('Arena Fudbal'), day(49, 14), day(49, 15)));
+      Future<List<Object?>> row() async => (await database.execute(
+        Sql.named('SELECT status, checked_in_at, cancellation_reason, status_changed_by FROM reservations WHERE id = @id'),
+        parameters: {'id': created.id},
+      )).single;
+      final before = await row();
+
+      final answers = [
+        await act(marko, ApiPaths.cancelReservation(created.id), body: {'reason': 'nije moja'}),
+        await act(marko, ApiPaths.checkInReservation(created.id)),
+        await act(marko, ApiPaths.reservationRating(created.id), body: {'rating': 1}),
+        await act(otherOwner, ApiPaths.confirmReservation(created.id)),
+        await act(otherOwner, ApiPaths.rejectReservation(created.id), body: {'reason': 'nije moj teren'}),
+      ];
+
+      expect(answers.map((answer) => answer.statusCode), everyElement(404));
+      expect(answers.map(codeOf), everyElement(ErrorCodes.notFound));
+      expect(await row(), before);
     });
 
     test('an owner cannot change another owner’s field', () async {
@@ -1240,6 +1287,203 @@ void main() {
       final answer = await cancelAs(await logIn('test8@terenzo.rs'), created.id, expected: ReservationStatusCodes.confirmed);
 
       expect((answer.statusCode, codeOf(answer)), (404, ErrorCodes.notFound));
+    });
+  });
+
+  group('brisanje naloga', () {
+    Future<int> newUser(String email) async {
+      final rows = await database.execute(
+        Sql.named('''
+          INSERT INTO users (first_name, last_name, email, phone_number, date_of_birth, role, password_hash)
+          VALUES ('Petar', 'Petrović', @email, '0641112223', '1999-05-05', 'user', @hash)
+          RETURNING id
+        '''),
+        parameters: {'email': email, 'hash': await hashPassword(demoPassword)},
+      );
+      return rows.single[0]! as int;
+    }
+
+    Future<int> booked(int user, DateTime start, String status, {String? reason}) async {
+      final rows = await database.execute(
+        Sql.named('''
+          INSERT INTO reservations
+            (field_id, user_id, start_time, end_time, total_price, status, checked_in_at, cancellation_reason)
+          SELECT f.id, @user, @start, @end, 3000, @status, @checkedIn, @reason
+          FROM sports_fields f WHERE f.name = 'Arena Fudbal'
+          RETURNING id
+        '''),
+        parameters: {
+          'user': user,
+          'start': start.toUtc(),
+          'end': start.add(const Duration(hours: 1)).toUtc(),
+          'status': status,
+          'checkedIn': start.subtract(const Duration(hours: 6)).toUtc(),
+          'reason': reason,
+        },
+      );
+      return rows.single[0]! as int;
+    }
+
+    Future<http.Response> deleteAccount(String token, String password) =>
+        act(token, ApiPaths.accountDeletion, body: DeleteAccountRequestDto(password: password).toJson());
+
+    Future<http.Response> tryLogIn(String email) => http.post(
+      base.replace(path: ApiPaths.login),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(LoginRequestDto(email: email, password: demoPassword).toJson()),
+    );
+
+    Future<int> count(String sql, int user) async =>
+        (await database.execute(Sql.named(sql), parameters: {'user': user})).single[0]! as int;
+
+    test('the old token and a new login stop working, and no personal data is left', () async {
+      final id = await newUser('brisanje1@terenzo.rs');
+      final token = await logIn('brisanje1@terenzo.rs');
+      final arena = await fieldId('Arena Fudbal');
+      final played = await booked(id, day(-20, 10), 'completed');
+      await booked(id, day(-21, 10), 'cancelled', reason: 'Petar je bolestan');
+      await http.post(
+        base.replace(path: ApiPaths.reservationRating(played)),
+        headers: {...as(token), ApiHeaders.idempotencyKey: 'brisanje-ocena'},
+        body: jsonEncode({'rating': 4, 'comment': 'Zovite Petra na 0641112223'}),
+      );
+      await http.put(base.replace(path: ApiPaths.favorite(arena)), headers: as(token));
+
+      final deleted = await deleteAccount(token, demoPassword);
+      final oldToken = await http.get(base.replace(path: ApiPaths.me), headers: as(token));
+      final newLogin = await tryLogIn('brisanje1@terenzo.rs');
+
+      expect(deleted.statusCode, 204);
+      expect((oldToken.statusCode, codeOf(oldToken)), (401, ErrorCodes.invalidToken));
+      expect((newLogin.statusCode, codeOf(newLogin)), (401, ErrorCodes.invalidCredentials));
+      final account = await database.execute(
+        Sql.named(
+          'SELECT first_name, last_name, email, phone_number, date_of_birth, password_hash FROM users WHERE id = @id',
+        ),
+        parameters: {'id': id},
+      );
+      expect(account.single, everyElement(isNull));
+      expect(await count('SELECT count(*) FROM favorite_fields WHERE user_id = @user', id), 0);
+      expect(await count('SELECT count(*) FROM idempotency_keys WHERE user_id = @user', id), 0);
+      expect(
+        await count(
+          'SELECT count(*) FROM reservations WHERE user_id = @user AND cancellation_reason IS NOT NULL',
+          id,
+        ),
+        0,
+      );
+      final reviews = await database.execute(
+        Sql.named('SELECT rating, comment FROM reviews WHERE reviewer_id = @id'),
+        parameters: {'id': id},
+      );
+      expect(reviews.single, [4, null]);
+    });
+
+    test('future bookings are cancelled and free the slot, past and running ones stay without the user', () async {
+      final id = await newUser('brisanje2@terenzo.rs');
+      final token = await logIn('brisanje2@terenzo.rs');
+      final now = DateTime.now();
+      final past = await booked(id, day(-22, 10), 'completed');
+      final running = await booked(id, now.subtract(const Duration(minutes: 30)), 'confirmed');
+      final soon = await booked(id, now.add(const Duration(hours: 2)), 'confirmed');
+      final future = await booked(id, day(45, 12), 'pending');
+
+      final deleted = await deleteAccount(token, demoPassword);
+
+      expect(deleted.statusCode, 204);
+      final owner = await logIn('vlasnik1@terenzo.rs');
+      Future<ReservationDto> seenByOwner(int id) async =>
+          reservationOf(await http.get(base.replace(path: ApiPaths.reservation(id)), headers: as(owner)));
+      final seen = [for (final id in [past, running, soon, future]) await seenByOwner(id)];
+      expect(seen.map((r) => r.status), ['completed', 'confirmed', 'cancelled', 'cancelled']);
+      expect(seen.map((r) => r.customer), everyElement(isNull));
+      expect(seen.last.cancellationReason, 'Korisnik je obrisao nalog.');
+      final again = await reserve(
+        await logIn('test3@terenzo.rs'),
+        await fieldId('Arena Fudbal'),
+        day(45, 12),
+        day(45, 13),
+      );
+      expect(again.statusCode, 201);
+    });
+
+    test('a wrong password, a missing password and an owner are refused and nothing changes', () async {
+      final id = await newUser('brisanje3@terenzo.rs');
+      final token = await logIn('brisanje3@terenzo.rs');
+      final future = await booked(id, day(46, 12), 'pending');
+
+      final wrong = await deleteAccount(token, 'pogresna');
+      final missing = await act(token, ApiPaths.accountDeletion, body: const {});
+      final byOwner = await deleteAccount(await logIn('vlasnik1@terenzo.rs'), demoPassword);
+      final guest = await http.post(base.replace(path: ApiPaths.accountDeletion));
+
+      expect((wrong.statusCode, codeOf(wrong)), (401, ErrorCodes.invalidCredentials));
+      expect((missing.statusCode, codeOf(missing)), (400, ErrorCodes.badRequest));
+      expect((byOwner.statusCode, codeOf(byOwner)), (403, ErrorCodes.forbidden));
+      expect(guest.statusCode, 401);
+      expect((await tryLogIn('brisanje3@terenzo.rs')).statusCode, 200);
+      expect((await tryLogIn('vlasnik1@terenzo.rs')).statusCode, 200);
+      final kept = await http.get(base.replace(path: ApiPaths.reservation(future)), headers: as(token));
+      expect(reservationOf(kept).status, 'pending');
+    });
+
+    test('a deleted account is gone from the list of accounts and cannot be activated', () async {
+      final id = await newUser('brisanje4@terenzo.rs');
+      await deleteAccount(await logIn('brisanje4@terenzo.rs'), demoPassword);
+      final admin = await logIn('admin@terenzo.rs');
+
+      final list = await http.get(
+        base.replace(path: ApiPaths.users, queryParameters: {ApiQuery.limit: '100'}),
+        headers: as(admin),
+      );
+      final activate = await http.patch(
+        base.replace(path: ApiPaths.user(id)),
+        headers: as(admin),
+        body: jsonEncode(const SetUserActiveRequestDto(isActive: true).toJson()),
+      );
+
+      final page = PageDto.fromJson(jsonDecode(list.body) as Map<String, Object?>, UserDto.fromJson);
+      expect(page.items.map((user) => user.id), isNot(contains(id)));
+      expect(activate.statusCode, 404);
+    });
+
+    test('a deleted demo account stays deleted when the server starts again', () async {
+      final deleted = await deleteAccount(await logIn('korisnik3@terenzo.rs'), demoPassword);
+
+      await seedDemoData(database, now: DateTime.now(), demoPassword: demoPassword);
+
+      expect(deleted.statusCode, 204);
+      expect((await tryLogIn('korisnik3@terenzo.rs')).statusCode, 401);
+    });
+
+    test('a booking that arrives while the account is being deleted is refused', () async {
+      final id = await newUser('istovremeno@terenzo.rs');
+      final arena = await fieldId('Arena Fudbal');
+      final config = ServerConfig.fromEnvironment(serverEnvironment());
+      final second = Pool<void>.withUrl(Uri.parse(config.databaseUrl).replace(path: '/terenzo_test').toString());
+      addTearDown(second.close);
+      late Future<Object?> booking;
+
+      await database.runTx((tx) async {
+        await TerenzoStore(tx).deleteAccount(UserId(id), at: DateTime.now());
+        booking = PostgresTerenzo(second)
+            .createReservation(
+              fieldId: FieldId(arena),
+              userId: UserId(id),
+              startTime: day(47, 10),
+              endTime: day(47, 11),
+            )
+            .then<Object?>((created) => created, onError: (Object error) => error);
+        var waiting = 0;
+        for (var attempt = 0; waiting == 0 && attempt < 500; attempt++) {
+          final rows = await tx.execute('SELECT count(*) FROM pg_locks WHERE NOT granted');
+          waiting = rows.single[0]! as int;
+        }
+        expect(waiting, 1);
+      });
+
+      expect(await booking, isA<EntityNotFound>());
+      expect(await count('SELECT count(*) FROM reservations WHERE user_id = @user', id), 0);
     });
   });
 }

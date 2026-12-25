@@ -5,6 +5,7 @@ import 'package:relic/relic.dart';
 
 import 'http.dart';
 import 'notifications.dart';
+import 'passwords.dart';
 import 'postgres_terenzo.dart';
 import 'sessions.dart';
 
@@ -392,6 +393,19 @@ final class TerenzoHandlers {
 
     final changed = await terenzo.setUserActive(id, active: body.isActive);
     return json(200, changed.toDto(includeContact: true).toJson());
+  }
+
+  Future<Response> deleteAccount(Request request) async {
+    final actor = actorOf(request);
+    if (!canDeleteOwnAccount(actor)) throw const Refused.forbidden();
+    final object = await readObject(request);
+    final body = parseBody(() => DeleteAccountRequestDto.fromJson(object));
+    final account = await terenzo.getAccount(actor.email);
+    if (account == null || !await verifyPassword(body.password, account.passwordHash)) {
+      throw const Refused(ErrorDto(code: ErrorCodes.invalidCredentials));
+    }
+    await terenzo.deleteAccount(actor.id);
+    return Response.noContent();
   }
 
   Future<SportsField> _visibleField(Request request, AppUser? actor) async {

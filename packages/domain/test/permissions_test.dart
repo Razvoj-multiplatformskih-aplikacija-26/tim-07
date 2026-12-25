@@ -416,6 +416,12 @@ void main() {
       expect(canManageUsers(owner), isFalse);
       expect(canManageUsers(ana), isFalse);
     });
+
+    test('svoj nalog briše samo korisnik mobilne aplikacije', () {
+      expect(canDeleteOwnAccount(ana), isTrue);
+      expect(canDeleteOwnAccount(owner), isFalse);
+      expect(canDeleteOwnAccount(admin), isFalse);
+    });
   });
 
   test('svaka uloga ima bar jedno pravo, pa nijedna nije zaboravljena', () {

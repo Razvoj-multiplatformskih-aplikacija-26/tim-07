@@ -149,3 +149,5 @@ bool canManageUsers(AppUser user) => user.role == UserRole.admin;
 /// bi bez pristupa, a možda i jedini administrator.
 bool canDeactivateUser(AppUser actor, AppUser target) =>
     canManageUsers(actor) && actor.id != target.id;
+
+bool canDeleteOwnAccount(AppUser user) => user.role == UserRole.user;
