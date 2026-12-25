@@ -148,6 +148,15 @@ void main() {
       expect(result, isNull);
     });
 
+    test('otkazivanje minut pre isteka roka je dozvoljeno', () {
+      final result = validateCancellation(
+        reservation: createReservation(),
+        now: start.subtract(const Duration(hours: 5, minutes: 1)),
+      );
+
+      expect(result, isNull);
+    });
+
     test('otkazivanje tacno 5 sati pre pocetka nije dozvoljeno', () {
       final result = validateCancellation(
         reservation: createReservation(),

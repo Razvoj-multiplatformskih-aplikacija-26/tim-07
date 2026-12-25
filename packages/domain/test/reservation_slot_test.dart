@@ -149,6 +149,17 @@ void main() {
       );
     });
 
+    test('cena se zaokruzuje na najblizi dinar', () {
+      expect(
+        calculateReservationPrice(
+          pricePerHour: 1000,
+          startTime: start,
+          endTime: start.add(const Duration(minutes: 40)),
+        ),
+        667,
+      );
+    });
+
     test('neispravan interval ima cenu nula', () {
       expect(
         calculateReservationPrice(

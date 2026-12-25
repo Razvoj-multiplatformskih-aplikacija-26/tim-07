@@ -380,3 +380,18 @@ Testovi koji koriste `dart:io` (npr. drift nad datotekom) imaju `@TestOn('vm')`,
 | `apps/mobile/lib/data/local` | drift baza, trajni red, feed-ovi, sačuvana prijava |
 | `plugins/terenzo_location` | plugin za lokaciju, Kotlin i Swift ([README](plugins/terenzo_location/README.md)) |
 | `apps/server` | omiljeni tereni, ključ operacije (`Idempotency-Key`), sukob pri promeni stanja |
+
+## Implementacija KT4
+
+### Tri najskuplja pravila i njihovi testovi
+
+Zašto baš ova tri pravila piše u [odluci 9](docs/kt4-decisions.md#9-tri-najskuplja-pravila). Kada se pravilo pokvari, njegov test pada.
+
+| Pravilo | Gde je | Test | Komanda |
+| ------- | ------ | ---- | ------- |
+| Teren nema dve rezervacije u isto vreme | `hasReservationOverlap` u `packages/domain/lib/src/rules/reservation_overlap.dart` | `reservation_overlap_test.dart` | `cd packages/domain && dart test test/reservation_overlap_test.dart` |
+| Isto pravilo, kada dvoje rezerviše u istom trenutku | `EXCLUDE` u `apps/server/migrations/20261119100000_terenzo.sql` | „ten users book the same slot…“ i „the database itself refuses…“ u `server_test.dart` | `cd apps/server && dart test --name "same slot\|database itself"` |
+| Otkazivanje najkasnije 5 sati pre početka | `validateCancellation` u `packages/domain/lib/src/rules/reservation_validation.dart` | `reservation_validation_test.dart` | `cd packages/domain && dart test test/reservation_validation_test.dart` |
+| Cena prati trajanje termina | `calculateReservationPrice` u `packages/domain/lib/src/rules/reservation_price.dart` | `reservation_slot_test.dart` | `cd packages/domain && dart test test/reservation_slot_test.dart` |
+
+Da korisnik ne vidi i ne menja tuđe podatke proveravaju serverski testovi nad pravom bazom: `cd apps/server && dart test --name "another user"`.
