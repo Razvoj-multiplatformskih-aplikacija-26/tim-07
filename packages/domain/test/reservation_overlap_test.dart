@@ -50,6 +50,18 @@ void main() {
         isFalse,
       );
     });
+
+    test('termin koji se zavrsava kada drugi pocinje se ne preklapa', () {
+      expect(
+        doTimeRangesOverlap(
+          firstStart: start,
+          firstEnd: end,
+          secondStart: DateTime(2026, 11, 10, 12),
+          secondEnd: start,
+        ),
+        isFalse,
+      );
+    });
   });
 
   group('Konflikti rezervacija', () {
