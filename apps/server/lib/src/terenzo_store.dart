@@ -3,6 +3,7 @@ import 'package:postgres/postgres.dart';
 
 const exclusionViolation = '23P01';
 const uniqueViolation = '23505';
+const accountDeletedReason = 'Korisnik je obrisao nalog.';
 const _active = "status IN ('pending', 'confirmed')";
 
 const _fieldColumns = '''
@@ -37,7 +38,7 @@ final class TerenzoStore {
 
   Future<AppUser?> user(UserId id) async {
     final rows = await _database.execute(
-      Sql.named('SELECT $_userColumns FROM users u WHERE u.id = @id'),
+      Sql.named('SELECT $_userColumns FROM users u WHERE u.id = @id AND u.deleted_at IS NULL'),
       parameters: {'id': id.value},
     );
     return rows.isEmpty ? null : _user(rows.single.toColumnMap());
@@ -45,7 +46,10 @@ final class TerenzoStore {
 
   Future<Account?> account(String email) async {
     final rows = await _database.execute(
-      Sql.named('SELECT $_userColumns, u.password_hash FROM users u WHERE lower(u.email) = lower(@email)'),
+      Sql.named(
+        'SELECT $_userColumns, u.password_hash FROM users u '
+        'WHERE lower(u.email) = lower(@email) AND u.deleted_at IS NULL',
+      ),
       parameters: {'email': email.trim()},
     );
     if (rows.isEmpty) return null;
@@ -56,7 +60,7 @@ final class TerenzoStore {
   Future<List<AppUser>> users({UserRole? role}) async {
     final rows = await _database.execute(
       Sql.named(
-        'SELECT $_userColumns FROM users u WHERE @role::text IS NULL OR u.role = @role::text '
+        'SELECT $_userColumns FROM users u WHERE u.deleted_at IS NULL AND (@role::text IS NULL OR u.role = @role::text) '
         'ORDER BY u.last_name, u.first_name, u.id',
       ),
       parameters: {'role': role?.name},
@@ -67,10 +71,49 @@ final class TerenzoStore {
   /// Menja stanje naloga i vraća ga; `null` kada takvog naloga nema.
   Future<AppUser?> setUserActive(UserId id, {required bool active}) async {
     final rows = await _database.execute(
-      Sql.named('UPDATE users SET is_active = @active WHERE id = @id RETURNING id'),
+      Sql.named('UPDATE users SET is_active = @active WHERE id = @id AND deleted_at IS NULL RETURNING id'),
       parameters: {'id': id.value, 'active': active},
     );
     return rows.isEmpty ? null : user(id);
+  }
+
+  Future<bool> keepUser(UserId id) async {
+    final rows = await _database.execute(
+      Sql.named('SELECT id FROM users WHERE id = @id AND deleted_at IS NULL FOR SHARE'),
+      parameters: {'id': id.value},
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<void> deleteAccount(UserId id, {required DateTime at}) async {
+    final user = {'id': id.value};
+    await _database.execute(Sql.named('SELECT id FROM users WHERE id = @id FOR UPDATE'), parameters: user);
+    await _database.execute(
+      Sql.named('UPDATE reservations SET cancellation_reason = NULL WHERE user_id = @id'),
+      parameters: user,
+    );
+    await _database.execute(
+      Sql.named('''
+        UPDATE reservations SET status = 'cancelled', cancellation_reason = @reason,
+          status_changed_by = @id, status_changed_at = @at
+        WHERE user_id = @id AND $_active AND start_time > @at
+      '''),
+      parameters: {...user, 'reason': accountDeletedReason, 'at': at.toUtc()},
+    );
+    await _database.execute(
+      Sql.named('UPDATE reviews SET comment = NULL WHERE reviewer_id = @id OR reviewed_user_id = @id'),
+      parameters: user,
+    );
+    await _database.execute(Sql.named('DELETE FROM favorite_fields WHERE user_id = @id'), parameters: user);
+    await _database.execute(Sql.named('DELETE FROM idempotency_keys WHERE user_id = @id'), parameters: user);
+    await _database.execute(
+      Sql.named('''
+        UPDATE users SET first_name = NULL, last_name = NULL, email = NULL, phone_number = NULL,
+          date_of_birth = NULL, password_hash = NULL, deleted_at = @at
+        WHERE id = @id AND deleted_at IS NULL
+      '''),
+      parameters: {...user, 'at': at.toUtc()},
+    );
   }
 
   Future<UserId> insertUser({

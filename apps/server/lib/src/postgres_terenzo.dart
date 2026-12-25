@@ -68,9 +68,9 @@ final class PostgresTerenzo
     try {
       return await _database.runTx((tx) async {
         final store = TerenzoStore(tx);
+        if (!await store.keepUser(userId)) throw EntityNotFound('user', userId.value);
         await refreshStatuses(tx);
         final field = await store.fieldForUpdate(fieldId) ?? (throw EntityNotFound('field', fieldId.value));
-        if (await store.user(userId) == null) throw EntityNotFound('user', userId.value);
         if (!isFieldPublic(field)) throw const ReservationRuleViolation(FieldUnavailable());
 
         final error = validateReservationSlot(
@@ -121,6 +121,7 @@ final class PostgresTerenzo
     try {
       return await _database.runTx((tx) async {
         final store = TerenzoStore(tx);
+        if (!await store.keepUser(reviewerId)) throw EntityNotFound('user', reviewerId.value);
         await refreshStatuses(tx);
         if (!await store.reservationForUpdate(reservationId)) throw EntityNotFound('reservation', reservationId.value);
         final reservation = (await store.find(reservationId))!;
@@ -397,6 +398,10 @@ final class PostgresTerenzo
     if (user == null) throw EntityNotFound('user', id.value);
     return user;
   }
+
+  Future<Account?> getAccount(String email) => _store.account(email);
+
+  Future<void> deleteAccount(UserId id) => _database.runTx((tx) => TerenzoStore(tx).deleteAccount(id, at: now()));
 
   @override
   Future<OccupancyReport> getOccupancy({required StatsPeriod period, UserId? ownerId}) =>

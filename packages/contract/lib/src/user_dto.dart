@@ -80,6 +80,17 @@ final class LoginRequestDto {
       );
 }
 
+final class DeleteAccountRequestDto {
+  final String password;
+
+  const DeleteAccountRequestDto({required this.password});
+
+  Map<String, Object?> toJson() => {'password': password};
+
+  factory DeleteAccountRequestDto.fromJson(Map<String, Object?> json) =>
+      DeleteAccountRequestDto(password: jsonString(json, 'password'));
+}
+
 /// Odgovor na prijavu (sa tokenom) i na `GET /auth/me` (bez tokena).
 final class SessionDto {
   final UserDto user;

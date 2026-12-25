@@ -41,6 +41,7 @@ Handler buildHandler(
     // Odjava: server nema stanje sesije (token je samostalan), pa samo potvrđuje (204).
     // Token zaista briše klijent iz svog skladišta.
     ..delete(ApiPaths.me, signedIn(sessions.logOut))
+    ..post(ApiPaths.accountDeletion, signedIn(handlers.deleteAccount))
     // ---- Tereni (katalog je javan) ----
     // Spisak sportova koji postoje na javnim terenima: odavde aplikacija pravi brzi filter
     // (čipove), umesto fiksne liste.
