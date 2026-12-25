@@ -6,7 +6,7 @@ Ovaj dokument beleži odluke za KT3 (rad bez mreže) po redovima „Zavisno od t
 
 ## 1. Koji klijent radi bez mreže: mobilna aplikacija
 
-**Odluka.** Bez mreže radi **mobilna aplikacija** (Android i iOS). Backoffice, i na desktopu i u pregledaču, radi samo uz mrežu.
+**Odluka.** Bez mreže radi **mobilna aplikacija** (Android). Backoffice, i na desktopu i u pregledaču, radi samo uz mrežu.
 
 **Čiji posao staje bez mreže i koliko dugo.** Posao **igrača**, korisnika koji je rezervisao termin. Signala nema ili je slab baš tamo gde je teren: sportske hale sa podzemnim nivoima, balon-hale, tereni na obodu grada. Prekid traje od nekoliko minuta (ulazak u halu) do nekoliko sati (ceo termin i povratak).
 
