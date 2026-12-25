@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  FLUTTER_VERSION: 3.47.7
+
+jobs:
+  packages:
+    name: Zajednički paketi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Preuzmi pakete
+        run: flutter pub get
+
+      - name: Analiza celog projekta
+        run: flutter analyze
+
+      - name: Testovi na VM-u, u JavaScript-u i u WebAssembly-ju
+        run: |
+          for package in packages/*/ plugins/*/; do
+            echo "::group::$package"
+            if grep -q "sdk: flutter" "${package}pubspec.yaml"; then
+              (cd "$package" && flutter test)
+            else
+              (cd "$package" && dart test -p vm,chrome && dart test -p chrome -c dart2wasm)
+            fi
+            echo "::endgroup::"
+          done
+
+  server:
+    name: Server nad PostgreSQL bazom
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Preuzmi pakete
+        run: flutter pub get
+
+      - name: Pokreni bazu
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait db
+
+      - name: Testovi servera
+        working-directory: apps/server
+        run: dart test
+
+  apps:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [mobile, backoffice]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Preuzmi pakete
+        run: flutter pub get
+
+      - name: Widget testovi
+        working-directory: apps/${{ matrix.app }}
+        run: flutter test
