@@ -395,3 +395,19 @@ Zašto baš ova tri pravila piše u [odluci 9](docs/kt4-decisions.md#9-tri-najsk
 | Cena prati trajanje termina | `calculateReservationPrice` u `packages/domain/lib/src/rules/reservation_price.dart` | `reservation_slot_test.dart` | `cd packages/domain && dart test test/reservation_slot_test.dart` |
 
 Da korisnik ne vidi i ne menja tuđe podatke proveravaju serverski testovi nad pravom bazom: `cd apps/server && dart test --name "another user"`.
+
+### Potpis Android aplikacije
+
+Aplikacija `rs.terenzo.mobile` se potpisuje našim ključem. Ključ i lozinke su u GitHub Secrets i nikada nisu u repozitorijumu ([odluka 12](docs/kt4-decisions.md#12-šta-je-tajna-i-gde-se-čuva)). SHA-256 otisak sertifikata je:
+
+```text
+EF:38:2E:29:2A:98:49:EF:E8:08:8B:5F:70:0D:90:AA:5B:8E:F4:AD:1E:C9:DB:C6:F2:B9:DB:20:6C:F4:61:40
+```
+
+Provera: red `SHA256` iz ove komande mora da bude isti kao otisak iznad.
+
+```sh
+keytool -printcert -jarfile terenzo-mobile.aab
+```
+
+Za potpis na svom računaru treba fajl `apps/mobile/android/key.properties` sa poljima `storeFile` (cela putanja do ključa), `storePassword`, `keyAlias` i `keyPassword`. Bez njega se lokalni release build potpisuje debug ključem.
