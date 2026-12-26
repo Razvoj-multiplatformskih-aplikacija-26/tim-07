@@ -11,9 +11,11 @@ import 'package:messages/messages.dart';
 import 'package:public_web/app.dart';
 import 'package:public_web/data/fields.dart';
 import 'package:public_web/main.server.options.dart';
+import 'package:public_web/pages/account_deletion_page.dart';
 import 'package:public_web/pages/field_page.dart';
 import 'package:public_web/pages/fields_page.dart';
 import 'package:public_web/pages/not_found_page.dart';
+import 'package:public_web/pages/privacy_page.dart';
 import 'package:public_web/styles/brand.dart';
 import 'package:test/test.dart';
 
@@ -93,6 +95,29 @@ void main() {
     final page = await html(App(fields: [info(field(1))]));
 
     expect(page, allOf(contains('<html lang="sr-Latn"'), contains('<header'), contains('<nav'), contains('<main')));
+  });
+
+  test('the footer of every page links to privacy and account deletion', () async {
+    final page = await html(App(fields: [info(field(1))]));
+    final footer = page.substring(page.indexOf('<footer'));
+
+    expect(footer, allOf(contains('href="/privatnost"'), contains('href="/brisanje-naloga"')));
+  });
+
+  test('the privacy page names every personal column of the users table', () async {
+    final page = (await html(const PrivacyPage())).toLowerCase();
+
+    for (final text in ['ime, prezime', 'e-mail', 'telefon', 'datum rođenja', 'heš']) {
+      expect(page, contains(text), reason: text);
+    }
+    expect(page, contains('ne šalje se serveru'));
+  });
+
+  test('the deletion page has the steps from the app and a way without it', () async {
+    final page = await html(const AccountDeletionPage());
+
+    expect(page, allOf(contains('„Obriši nalog“'), contains('„Obriši trajno“'), contains('mailto:$privacyEmail')));
+    expect(page, contains('manje od 5 sati'));
   });
 
   test('the not found page links to the fields', () async {

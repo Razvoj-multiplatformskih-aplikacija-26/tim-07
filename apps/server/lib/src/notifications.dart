@@ -45,7 +45,7 @@ final class FakeNotificationGateway implements NotificationGateway {
     sent.add(notification);
     final reservation = notification.reservation;
     _log(
-      '[obavestenje] ${notification.kind.name} -> ${notification.recipient.email}: '
+      '[obavestenje] ${notification.kind.name} -> korisnik #${notification.recipient.id.value}: '
       'rezervacija #${reservation.id.value}, ${notification.field.name}, '
       '${reservation.startTime.toIso8601String()}',
     );
