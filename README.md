@@ -480,4 +480,22 @@ Svaki push pokreće poslove iz `.github/workflows/ci.yml` ([odluka 11](docs/kt4-
 | `apps` | widget testovi mobilne aplikacije i backoffice-a | svaki push |
 | `public-web` | testovi sajta, build nad pravim API serverom i `check_pages.sh` | svaki push |
 | `integration` | integracioni test na Android emulatoru | `main` i tag `v*` |
-| `backoffice-windows` | MSIX se pravi, instalira i pokreće | `main` i tag `v*` |
+| `android`, `backoffice-web`, `backoffice-windows`, `server-image` | buildovi za objavu; `android` poredi potpis sa otiskom iz README-a, a MSIX se instalira i pokreće | `main` i tag `v*` |
+| `release` | GitHub Release sa svim buildovima, tek kada prođu svi poslovi | tag `v*` |
+
+### Objavljivanje verzije
+
+```sh
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+Ime verzije dolazi iz taga, a `versionCode` je redni broj pokretanja CI-ja ([odluka 14](docs/kt4-decisions.md#14-verzija-aplikacije)). Tag drugog oblika, na primer `v1.2`, obara posao `version`, pa Release ne nastaje.
+
+| Fajl | Šta je |
+| ---- | ------ |
+| `terenzo-mobile.aab` | mobilna aplikacija, potpisana našim ključem |
+| `backoffice-web.zip` | backoffice za pregledač |
+| `terenzo-backoffice.msix`, `terenzo-test.cer` | backoffice za Windows i sertifikat koji se instalira pre njega |
+| `public-web.zip` | javni sajt |
+| `terenzo-server.tar.gz` | Docker slika servera: `docker load -i terenzo-server.tar.gz` |
