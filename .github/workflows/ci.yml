@@ -91,6 +91,78 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         run: flutter test
 
+  public-web:
+    name: Javni veb
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Preuzmi pakete
+        run: |
+          flutter pub get
+          dart pub global activate jaspr_cli 0.23.5
+
+      - name: Testovi stranica
+        working-directory: apps/public_web
+        run: dart test
+
+      - name: Pokreni API server
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+
+      - name: Napravi stranice
+        working-directory: apps/public_web
+        run: |
+          dart pub global run jaspr_cli:jaspr build
+          rm -r build/jaspr/packages
+
+      - name: Proveri stranice
+        run: sh apps/public_web/tool/check_pages.sh
+
+      - name: Log servera ako posao padne
+        if: failure()
+        run: docker compose logs
+
+  integration:
+    name: Integracioni test na Android emulatoru
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Preuzmi pakete
+        run: flutter pub get
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Dozvoli emulatoru da koristi KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          working-directory: apps/mobile
+          script: flutter test integration_test/reservation_flow_test.dart
+
   backoffice-windows:
     name: Backoffice za Windows (MSIX)
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
