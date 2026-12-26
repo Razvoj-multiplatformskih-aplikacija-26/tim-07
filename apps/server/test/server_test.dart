@@ -162,6 +162,42 @@ void main() {
       expect(placed, greaterThanOrEqualTo(3));
     });
 
+    test('korisnik3 has everything that account deletion removes, whatever the time of day', () async {
+      Future<int> count(String sql) async => (await database.execute(sql)).single[0]! as int;
+
+      final ratedPast = await count("""
+        SELECT count(*) FROM reservations r JOIN users u ON u.id = r.user_id
+        JOIN reviews v ON v.reservation_id = r.id AND v.reviewer_id = u.id
+        WHERE u.email = 'korisnik3@terenzo.rs' AND r.status = 'completed' AND r.end_time < now() AND v.comment <> ''
+      """);
+      final future = await count("""
+        SELECT count(*) FROM reservations r JOIN users u ON u.id = r.user_id
+        WHERE u.email = 'korisnik3@terenzo.rs' AND r.status IN ('pending', 'confirmed')
+          AND r.start_time > now() + interval '1 day'
+      """);
+      final favorites = await count("""
+        SELECT count(*) FROM favorite_fields f JOIN users u ON u.id = f.user_id WHERE u.email = 'korisnik3@terenzo.rs'
+      """);
+
+      expect(ratedPast, greaterThanOrEqualTo(1));
+      expect(future, greaterThanOrEqualTo(1));
+      expect(favorites, greaterThanOrEqualTo(1));
+    });
+
+    test('an approved field has an image that is part of the public site', () async {
+      final rows = await database.execute("""
+        SELECT i.url FROM field_images i JOIN sports_fields f ON f.id = i.field_id
+        WHERE f.approval_status = 'approved' AND f.is_active
+      """);
+
+      expect(rows, isNotEmpty);
+      for (final row in rows) {
+        final url = Uri.parse(row[0]! as String);
+        expect(url.origin, 'http://localhost:8084');
+        expect(File('../public_web/web${url.path}').existsSync(), isTrue, reason: '$url');
+      }
+    });
+
     test('every demo account from the README exists and can log in', () async {
       for (final account in demoAccounts) {
         final token = await logIn(account.email);
@@ -981,7 +1017,7 @@ void main() {
 
       expect(await favoritesOf(ana), unorderedEquals([await fieldId('Arena Fudbal'), await fieldId('Tenis Centar')]));
       expect(await favoritesOf(marko), [await fieldId('Basket Park')]);
-      expect(await favoritesOf(jelena), isEmpty);
+      expect(await favoritesOf(jelena), [await fieldId('Arena Fudbal')]);
     });
 
     test('adding and removing change only the caller; adding twice and removing twice are not errors', () async {

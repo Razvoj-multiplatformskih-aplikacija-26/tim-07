@@ -49,6 +49,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
       required int price,
       required ConfirmationMode mode,
       ApprovalStatus approval = ApprovalStatus.approved,
+      List<String> images = const [],
     }) async {
       final id = await store.insertField(
         ownerId: owner,
@@ -72,6 +73,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
             closesAt: const TimeOfDay(hour: 23, minute: 0),
           ),
       ]);
+      await store.replaceImages(id, images);
       return (await store.field(id))!;
     }
 
@@ -85,6 +87,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
       location: GeoPoint(44.8031, 20.4789),
       price: 3000,
       mode: ConfirmationMode.manual,
+      images: const ['http://localhost:8084/slike/arena-fudbal.svg'],
     );
     final basket = await field(
       owner: vladimir,
@@ -159,7 +162,22 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
       comment: 'Odlična šljaka i ljubazno osoblje.',
       createdAt: at(-4, 12),
     );
-    await reservation(basket, jelena, -2, 19, status: ReservationStatus.completed, checkedIn: true);
+    final ratedByJelena = await reservation(
+      basket,
+      jelena,
+      -2,
+      19,
+      status: ReservationStatus.completed,
+      checkedIn: true,
+    );
+    await store.insertFieldRating(
+      reservationId: ratedByJelena.id,
+      reviewerId: jelena,
+      fieldId: basket.id,
+      rating: 4,
+      comment: 'Dobar parket, ali nema svlačionice.',
+      createdAt: at(-2, 21),
+    );
     await reservation(basket, ana, -1, 18, status: ReservationStatus.completed, checkedIn: true);
     await reservation(tennis, marko, -1, 11, status: ReservationStatus.completed, checkedIn: true);
     await reservation(arena, marko, -3, 20, status: ReservationStatus.cancelled, reason: 'Otkazao korisnik');
@@ -177,6 +195,7 @@ Future<void> seedDemoData(Pool<void> database, {required DateTime now, required 
     await store.addFavorite(ana, arena.id);
     await store.addFavorite(ana, tennis.id);
     await store.addFavorite(marko, basket.id);
+    await store.addFavorite(jelena, arena.id);
 
     await store.insertBlockedPeriod(
       BlockedPeriod(fieldId: arena.id, startTime: at(7, 8), endTime: at(7, 12), reason: 'Održavanje terena'),

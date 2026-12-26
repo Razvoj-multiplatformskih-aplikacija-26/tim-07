@@ -28,7 +28,12 @@ class FieldPage extends StatelessComponent {
       if (field.imageUrls.isNotEmpty)
         div(classes: 'photos', [
           for (final (index, url) in field.imageUrls.indexed)
-            img(src: url, alt: '${field.name}, slika ${index + 1} od ${field.imageUrls.length}'),
+            img(
+              src: url,
+              alt: field.imageUrls.length == 1
+                  ? '${field.name}, slika terena'
+                  : '${field.name}, slika ${index + 1} od ${field.imageUrls.length}',
+            ),
         ]),
       if (field.description.isNotEmpty) p([.text(field.description)]),
       dl(classes: 'details', [

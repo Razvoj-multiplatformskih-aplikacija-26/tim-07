@@ -248,7 +248,8 @@ Lozinka za sve naloge je vrednost `DEMO_PASSWORD` iz `.env` (`terenzo-demo`).
 
 | Nalog | Uloga | Aplikacija |
 | ----- | ----- | ---------- |
-| `korisnik1@terenzo.rs`, `korisnik2@terenzo.rs`, `korisnik3@terenzo.rs` | korisnik | mobilna |
+| `korisnik1@terenzo.rs`, `korisnik2@terenzo.rs` | korisnik | mobilna |
+| `korisnik3@terenzo.rs` | korisnik, za proveru brisanja naloga | mobilna |
 | `vlasnik1@terenzo.rs` (Arena Fudbal, Basket Park) | vlasnik | backoffice |
 | `vlasnik2@terenzo.rs` (Tenis Centar, Padel Klub) | vlasnik | backoffice |
 | `admin@terenzo.rs` | administrator | backoffice |
@@ -257,7 +258,7 @@ Backoffice odbija prijavu korisnika mobilne aplikacije, a mobilna aplikacija pri
 
 #### Početni podaci
 
-Kada je baza prazna, server pri podizanju upisuje početne podatke (`apps/server/lib/src/seed.dart`): 6 naloga (3 korisnika, 2 vlasnika, administrator), 4 terena sa koordinatama (jedan čeka odobrenje), 15 rezervacija u sva četiri stanja (završene, otkazane, na čekanju i potvrđene, relativno u odnosu na dan podizanja), jedna blokada terena i radno vreme svih terena. Lozinke se upisuju samo kao Argon2id heš. Ponovno podizanje servera ne dodaje ništa, jer se seed izvršava samo nad praznom bazom.
+Kada je baza prazna, server pri podizanju upisuje početne podatke (`apps/server/lib/src/seed.dart`): 6 naloga (3 korisnika, 2 vlasnika, administrator), 4 terena sa koordinatama (jedan čeka odobrenje), 15 rezervacija u sva četiri stanja (završene, otkazane, na čekanju i potvrđene, relativno u odnosu na dan podizanja), dve ocene sa komentarom, slika za Arena Fudbal, jedna blokada terena i radno vreme svih terena. Lozinke se upisuju samo kao Argon2id heš. Ponovno podizanje servera ne dodaje ništa, jer se seed izvršava samo nad praznom bazom.
 
 Podaci za proveru rada bez mreže (KT3), relativno u odnosu na dan podizanja, pa rade u bilo koje doba dana:
 
@@ -270,6 +271,13 @@ Podaci za proveru rada bez mreže (KT3), relativno u odnosu na dan podizanja, pa
 | Dva uređaja | `korisnik1` na dva telefona, ili `korisnik1` i `korisnik2`, uz `vlasnik1` u backoffice-u |
 
 Datumi se računaju u trenutku prvog upisa. Pred odbranu bazu treba obrisati i podići ponovo (`docker compose down -v`, pa `docker compose up -d`), da bi rezervacije „za 2 dana“ zaista bile u budućnosti.
+
+Podaci za KT4:
+
+| Provera | Podaci |
+| ------- | ------ |
+| Brisanje naloga | `korisnik3` ima završenu rezervaciju sa ocenom i komentarom (Basket Park, pre 2 dana), dve buduće rezervacije (Tenis Centar za 4 dana, Arena Fudbal za 6 dana) i omiljeni teren (Arena Fudbal) |
+| Slika sa alternativnim tekstom na javnom sajtu | Arena Fudbal; fajl je u `apps/public_web/web/slike` |
 
 Klijenti više ne nose ove podatke: mobilna aplikacija i backoffice čitaju sve sa servera. `MobileDemoData`, `BackofficeDemoData` i `demo_data.dart` ostaju samo kao izvor za lažne repozitorijume u testovima i za demo režim backoffice-a bez prijave; ime korisnika pored rezervacije se ne uzima iz njih kada postoji server: vlasnik terena i administrator dobijaju ga uz samu rezervaciju (`ReservationDto.customer`), a korisnik svoju rezervaciju vidi bez tog bloka.
 
@@ -383,6 +391,49 @@ Testovi koji koriste `dart:io` (npr. drift nad datotekom) imaju `@TestOn('vm')`,
 
 ## Implementacija KT4
 
+Zajednička logika, javni sajt, brisanje naloga, testovi i isporuka. Sve odluke, sa odbačenim mogućnostima, su u [`docs/kt4-decisions.md`](docs/kt4-decisions.md).
+
+### Provera brisanja naloga
+
+Za ovo služi nalog `korisnik3@terenzo.rs`. Server mora da radi, a komande idu iz korena repozitorijuma (macOS, Linux ili Git Bash na Windows-u).
+
+**1. Prijava i token.** Odgovor na poslednju komandu je nalog Jelene Jovanović.
+
+```sh
+password=$(sed -n 's/^DEMO_PASSWORD=//p' .env)
+login() { curl -s localhost:8080/auth/login -H 'Content-Type: application/json' -d "{\"email\":\"korisnik3@terenzo.rs\",\"password\":\"$password\"}"; }
+token=$(login | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+curl -s localhost:8080/auth/me -H "Authorization: Bearer $token"
+```
+
+**2. Brisanje.** U mobilnoj aplikaciji: prijava kao `korisnik3@terenzo.rs`, „Nalog“ gore desno, „Obriši nalog“, lozinka, „Obriši nalog“, „Obriši trajno“.
+
+**3. Stari token.** U istom terminalu; odgovor je 401 i `invalid_token`.
+
+```sh
+curl -si localhost:8080/auth/me -H "Authorization: Bearer $token"
+```
+
+**4. Nova prijava.** Odgovor je `invalid_credentials`.
+
+```sh
+login
+```
+
+**5. Šta je ostalo u bazi.** Red postoji, ali bez ličnih podataka. Buduće rezervacije su otkazane, a ocena nema komentar.
+
+```sh
+docker compose exec db psql -U terenzo -d terenzo -c "SELECT id, first_name, email, phone_number, deleted_at FROM users WHERE deleted_at IS NOT NULL" -c "SELECT r.status, r.start_time, v.rating, v.comment FROM reservations r JOIN users u ON u.id = r.user_id LEFT JOIN reviews v ON v.reservation_id = r.id WHERE u.deleted_at IS NOT NULL ORDER BY r.start_time"
+```
+
+**6. Vraćanje naloga.** Briše celu lokalnu bazu i podiže početne podatke iz početka.
+
+```sh
+docker compose down -v && docker compose up -d --build
+```
+
+Isto to, bez aplikacije, proveravaju testovi: `cd apps/server && dart test --name "deleted"`.
+
 ### Tri najskuplja pravila i njihovi testovi
 
 Zašto baš ova tri pravila piše u [odluci 9](docs/kt4-decisions.md#9-tri-najskuplja-pravila). Kada se pravilo pokvari, njegov test pada.
@@ -482,6 +533,17 @@ Svaki push pokreće poslove iz `.github/workflows/ci.yml` ([odluka 11](docs/kt4-
 | `integration` | integracioni test na Android emulatoru | `main` i tag `v*` |
 | `android`, `backoffice-web`, `backoffice-windows`, `server-image` | buildovi za objavu; `android` poredi potpis sa otiskom iz README-a, a MSIX se instalira i pokreće | `main` i tag `v*` |
 | `release` | GitHub Release sa svim buildovima, tek kada prođu svi poslovi | tag `v*` |
+
+### Tajne
+
+U repozitorijumu piše kako se tajna zove, a ne koliko iznosi ([odluka 12](docs/kt4-decisions.md#12-šta-je-tajna-i-gde-se-čuva)).
+
+| Tajna | Gde je | Ko je koristi |
+| ----- | ------ | ------------- |
+| `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD` | GitHub Secrets | CI posao `android`, za potpis |
+| `POSTGRES_PASSWORD`, `JWT_SECRET`, `DEMO_PASSWORD`, `NOTIFICATION_API_KEY` | `.env` na računaru | baza i server |
+
+Vrednosti u `.env.example` su namerno javne i služe samo za lokalno pokretanje i testove. `SERVER_URL` nije tajna: to je promenljiva repozitorijuma.
 
 ### Objavljivanje verzije
 
