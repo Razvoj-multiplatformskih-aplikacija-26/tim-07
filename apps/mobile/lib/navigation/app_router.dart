@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:blocs/blocs.dart';
 import 'package:domain/domain.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -47,8 +47,10 @@ class AppRouter {
     routes: [
       GoRoute(
         path: '/login',
-        builder: (context, state) =>
-            SignInScreen(from: state.uri.queryParameters['from']),
+        builder: (context, state) => SignInScreen(
+          from: state.uri.queryParameters['from'],
+          opensOver: _opensOver(state.uri),
+        ),
       ),
       GoRoute(
         path: '/favorites',
@@ -181,6 +183,14 @@ class AppRouter {
   static String loginLocation(String from) =>
       Uri(path: '/login', queryParameters: {'from': from}).toString();
 
+  /// Prijava otvorena preko drugog ekrana (`pushSignedIn`): dalje vodi ona, ne router.
+  static String loginOver(String location) => Uri(
+    path: '/login',
+    queryParameters: {'from': location, 'over': 'true'},
+  ).toString();
+
+  static bool _opensOver(Uri uri) => uri.queryParameters['over'] == 'true';
+
   /// Da li adresa traži prijavu: rezervisanje i moje rezervacije.
   static bool requiresLogin(Uri uri) =>
       uri.path.startsWith('/reservations') ||
@@ -194,7 +204,8 @@ class AppRouter {
     final signedIn = auth is AuthAuthenticated;
 
     if (uri.path == '/login') {
-      return signedIn ? _safeFrom(uri.queryParameters['from']) : null;
+      if (_opensOver(uri)) return null;
+      return signedIn ? safeFrom(uri.queryParameters['from']) : null;
     }
 
     if (!signedIn && requiresLogin(uri)) return loginLocation(uri.toString());
@@ -203,7 +214,7 @@ class AppRouter {
 
   // Posle prijave se ide samo na adresu unutar aplikacije, nikad na
   // `/login` (petlja) ni na tuđu adresu.
-  static String _safeFrom(String? from) {
+  static String safeFrom(String? from) {
     if (from == null || !from.startsWith('/') || from.startsWith('//')) {
       return '/';
     }
@@ -216,6 +227,17 @@ class AppRouter {
     return id == null ? null : FieldId(id);
   }
 }
+
+/// Otvara [location] preko trenutnog ekrana. Ko nije prijavljen prvo dobija prijavu, a nju posle
+/// uspeha zamenjuje traženi ekran, pa „nazad“ vodi tamo odakle se krenulo.
+///
+/// Router posle prijave ne zamenjuje pouzdano ekran otvoren preko drugog, pa to radi sama prijava.
+Future<void> pushSignedIn(BuildContext context, String location) =>
+    context.push(
+      context.read<AuthBloc>().state is AuthAuthenticated
+          ? location
+          : AppRouter.loginOver(location),
+    );
 
 /// Javlja routeru da se stanje prijave promenilo, da ponovo proveri zaštitu ruta.
 class AuthRefresh extends ChangeNotifier {

@@ -410,6 +410,15 @@ dart test -p chrome -c dart2wasm
 | Bloc glavnog ekrana (`FieldsBloc`) nad lažnim repozitorijumom, za uspeh i za grešku | grupa „FieldsBloc: učitavanje“ u `packages/blocs/test/fields_bloc_test.dart` |
 | Prečica za pretragu rezervacija: ⌘K na macOS-u, Ctrl+K na Windows-u, bez uređaja te platforme | `apps/backoffice/test/platform_test.dart` |
 
+### Integracioni test na uređaju
+
+Test prolazi glavni tok kroz ekrane: početni ekran, tereni, teren, termin prekosutra, prijava, rezervacija i ishod „Na čekanju“. Podaci su lažni, pa ne treba server ([odluka 10](docs/kt4-decisions.md#10-integracioni-test-rezervacija-termina-nad-lažnim-podacima)). Uz pokrenut emulator ili priključen telefon:
+
+```sh
+cd apps/mobile
+flutter test integration_test/reservation_flow_test.dart
+```
+
 ### Potpis Android aplikacije
 
 Aplikacija `rs.terenzo.mobile` se potpisuje našim ključem. Ključ i lozinke su u GitHub Secrets i nikada nisu u repozitorijumu ([odluka 12](docs/kt4-decisions.md#12-šta-je-tajna-i-gde-se-čuva)). SHA-256 otisak sertifikata je:

@@ -115,6 +115,24 @@ void main() {
       expect(find.byType(Card), findsWidgets);
     });
 
+    testWidgets(
+      'prijava otvorena preko terena vodi na omiljene, a nazad na terene',
+      (tester) async {
+        await pumpApp(tester, location: '/fields');
+        await tester.tap(find.byTooltip('Omiljeni tereni'));
+        await tester.pumpAndSettle();
+        expect(loginForm, findsOneWidget);
+
+        await signIn(tester, _marko.email);
+        expect(loginForm, findsNothing);
+        expect(find.text('Omiljeni tereni'), findsOneWidget);
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('Sportski tereni'), findsOneWidget);
+      },
+    );
+
     testWidgets('prijavljen korisnik vidi svoje ime iz AuthBloc-a', (
       tester,
     ) async {

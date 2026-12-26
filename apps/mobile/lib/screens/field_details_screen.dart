@@ -3,8 +3,8 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:messages/messages.dart';
-import 'package:go_router/go_router.dart';
 
+import '../navigation/app_router.dart';
 import '../text/field_texts.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/sport_icon.dart';
@@ -33,14 +33,13 @@ class FieldDetailsScreen extends StatelessWidget {
     if (picked != null) bloc.add(AvailabilityDaySelected(picked));
   }
 
-  Future<void> _openReservation(
+  void _openReservation(
     BuildContext context,
     DateTime day,
     AvailabilitySlot slot,
-  ) async {
-    final bloc = context.read<AvailabilityBloc>();
-
-    await context.push(
+  ) {
+    pushSignedIn(
+      context,
       Uri(
         path: '/fields/${field.id.value}/reserve',
         queryParameters: {
@@ -50,9 +49,6 @@ class FieldDetailsScreen extends StatelessWidget {
         },
       ).toString(),
     );
-
-    // Termin je mogao da bude zauzet dok je korisnik bio na formi.
-    bloc.add(const AvailabilityRequested());
   }
 
   @override
@@ -64,82 +60,87 @@ class FieldDetailsScreen extends StatelessWidget {
         title: const Text('Detalji terena'),
         actions: [FavoriteButton(fieldId: field.id)],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          switch (context.watch<FieldsBloc>().state) {
-            FieldsLoaded(:final refreshedAt, :final refreshFailure) =>
-              SyncStatus(
-                refreshedAt: refreshedAt,
-                refreshFailure: refreshFailure,
-                padding: const EdgeInsets.only(bottom: 12),
-              ),
-            _ => const SyncStatus(padding: EdgeInsets.only(bottom: 12)),
-          },
-          Container(
-            height: 160,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(Icons.stadium, size: 80, color: colorScheme.primary),
-          ),
-          const SizedBox(height: 24),
-          Text(field.name, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Icon(Icons.location_on_outlined),
-              const SizedBox(width: 8),
-              Expanded(child: Text(field.address)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Icon(sportIcon(field.sport)),
-              const SizedBox(width: 8),
-              Text(sportLabel(field.sport)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(Icons.payments_outlined),
-              const SizedBox(width: 8),
-              Text(
-                '${formatPrice(field.pricePerHour)} / sat',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: colorScheme.primary,
+      body: _OnReturn(
+        // Termin je mogao da bude zauzet dok je korisnik bio na formi.
+        onReturn: () =>
+            context.read<AvailabilityBloc>().add(const AvailabilityRequested()),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            switch (context.watch<FieldsBloc>().state) {
+              FieldsLoaded(:final refreshedAt, :final refreshFailure) =>
+                SyncStatus(
+                  refreshedAt: refreshedAt,
+                  refreshFailure: refreshFailure,
+                  padding: const EdgeInsets.only(bottom: 12),
                 ),
+              _ => const SyncStatus(padding: EdgeInsets.only(bottom: 12)),
+            },
+            Container(
+              height: 160,
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(16),
               ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 16),
-          Text('O terenu', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Text(field.description),
-          const SizedBox(height: 24),
-          Text(
-            'Dostupni termini',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          BlocBuilder<AvailabilityBloc, AvailabilityState>(
-            builder: (context, state) => _Availability(
-              state: state,
-              onSelectDate: () => _selectDate(context, state.day),
-              onRetry: () => context.read<AvailabilityBloc>().add(
-                const AvailabilityRequested(),
-              ),
-              onOpen: (slot) => _openReservation(context, state.day, slot),
+              child: Icon(Icons.stadium, size: 80, color: colorScheme.primary),
             ),
-          ),
-        ],
+            const SizedBox(height: 24),
+            Text(field.name, style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Icon(Icons.location_on_outlined),
+                const SizedBox(width: 8),
+                Expanded(child: Text(field.address)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(sportIcon(field.sport)),
+                const SizedBox(width: 8),
+                Text(sportLabel(field.sport)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(Icons.payments_outlined),
+                const SizedBox(width: 8),
+                Text(
+                  '${formatPrice(field.pricePerHour)} / sat',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            const Divider(),
+            const SizedBox(height: 16),
+            Text('O terenu', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(field.description),
+            const SizedBox(height: 24),
+            Text(
+              'Dostupni termini',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            BlocBuilder<AvailabilityBloc, AvailabilityState>(
+              builder: (context, state) => _Availability(
+                state: state,
+                onSelectDate: () => _selectDate(context, state.day),
+                onRetry: () => context.read<AvailabilityBloc>().add(
+                  const AvailabilityRequested(),
+                ),
+                onOpen: (slot) => _openReservation(context, state.day, slot),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -257,4 +258,32 @@ class _SlotTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Javlja kada se korisnik vrati na ekran sa ekrana otvorenog preko njega.
+///
+/// Ne oslanja se na `await context.push`: kada je usput bila prijava, taj poziv se ne završi.
+class _OnReturn extends StatefulWidget {
+  final VoidCallback onReturn;
+  final Widget child;
+
+  const _OnReturn({required this.onReturn, required this.child});
+
+  @override
+  State<_OnReturn> createState() => _OnReturnState();
+}
+
+class _OnReturnState extends State<_OnReturn> {
+  var _current = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    if (current && !_current) widget.onReturn();
+    _current = current;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

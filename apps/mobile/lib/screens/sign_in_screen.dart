@@ -4,15 +4,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../navigation/app_router.dart';
+
 /// Ekran prijave (/login, sa parametrom from: adresa na koju se ide posle prijave).
 ///
 /// Ne odlučuje kuda dalje: kada `AuthBloc` javi da je korisnik prijavljen,
-/// router ga sam vraća na [from] (ili na početnu).
+/// router ga sam vraća na [from] (ili na početnu). Prijava otvorena preko drugog
+/// ekrana (`pushSignedIn`) sama otvara [from].
 class SignInScreen extends StatefulWidget {
   /// Adresa na koju korisnik ide posle prijave; koristi router.
   final String? from;
 
-  const SignInScreen({super.key, this.from});
+  /// Prijava je otvorena preko drugog ekrana, pa je posle uspeha zamenjuje [from].
+  final bool opensOver;
+
+  const SignInScreen({super.key, this.from, this.opensOver = false});
 
   static const title = 'Prijava';
 
@@ -46,7 +52,16 @@ class _SignInScreenState extends State<SignInScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text(SignInScreen.title)),
-      body: BlocBuilder<AuthBloc, AuthState>(
+      body: BlocConsumer<AuthBloc, AuthState>(
+        listenWhen: (_, state) =>
+            widget.opensOver && state is AuthAuthenticated,
+        listener: (context, state) {
+          // Router na istu promenu prvo ponovo proverava adrese, pa se prijava
+          // zamenjuje tek posle toga; inače bi je vratio na ekran.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) context.pushReplacement(AppRouter.safeFrom(widget.from));
+          });
+        },
         builder: (context, state) {
           final busy = state is AuthSigningIn || state is AuthUnknown;
           final message = state.message;
