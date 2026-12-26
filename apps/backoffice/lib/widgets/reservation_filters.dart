@@ -14,7 +14,10 @@ import 'reservation_status_chip.dart';
 /// widget samo šalje događaje. Lista terena je iz `DirectoryCubit`-a, a stanja
 /// iz domena, pa ništa nije ispisano ručno.
 class ReservationFilters extends StatefulWidget {
-  const ReservationFilters({super.key});
+  /// Fokus polja za pretragu; stranica ga traži prečicom.
+  final FocusNode? searchFocus;
+
+  const ReservationFilters({super.key, this.searchFocus});
 
   @override
   State<ReservationFilters> createState() => _ReservationFiltersState();
@@ -96,6 +99,7 @@ class _ReservationFiltersState extends State<ReservationFilters> {
                 width: 260,
                 child: TextField(
                   controller: _search,
+                  focusNode: widget.searchFocus,
                   decoration: InputDecoration(
                     isDense: true,
                     labelText: 'Pretraga po korisniku',

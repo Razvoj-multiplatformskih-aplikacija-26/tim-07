@@ -35,6 +35,7 @@ class ReservationsPage extends StatefulWidget {
 class _ReservationsPageState extends State<ReservationsPage> {
   final _tableFocus = FocusNode(debugLabel: 'Tabela rezervacija');
   final _actionsFocus = FocusNode(debugLabel: 'Akcije rezervacije');
+  final _searchFocus = FocusNode(debugLabel: 'Pretraga rezervacija');
   bool _tableFocused = false;
   bool _isWide = true;
   bool _narrowDetailsOpen = false;
@@ -63,6 +64,7 @@ class _ReservationsPageState extends State<ReservationsPage> {
     _refresh.cancel();
     _tableFocus.dispose();
     _actionsFocus.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -373,28 +375,31 @@ class _ReservationsPageState extends State<ReservationsPage> {
           listener: (context, state) => _keepSelectionIfVisible(state),
         ),
       ],
-      child: Column(
-        children: [
-          const ReservationFilters(),
-          Expanded(
-            child: BlocBuilder<ReservationListBloc, ReservationListState>(
-              builder: (context, state) => switch (state) {
-                ReservationListLoaded() => _buildLoadedPage(state),
-                ReservationListLoading() => const _LoadingView(),
-                ReservationListEmpty() => _EmptyView(onReload: _reload),
-                ReservationListNoMatches() => _NoMatchesView(
-                  onClear: () => context.read<ReservationListBloc>().add(
-                    const ReservationListFiltersCleared(),
+      child: CallbackShortcuts(
+        bindings: {searchShortcut(): _searchFocus.requestFocus},
+        child: Column(
+          children: [
+            ReservationFilters(searchFocus: _searchFocus),
+            Expanded(
+              child: BlocBuilder<ReservationListBloc, ReservationListState>(
+                builder: (context, state) => switch (state) {
+                  ReservationListLoaded() => _buildLoadedPage(state),
+                  ReservationListLoading() => const _LoadingView(),
+                  ReservationListEmpty() => _EmptyView(onReload: _reload),
+                  ReservationListNoMatches() => _NoMatchesView(
+                    onClear: () => context.read<ReservationListBloc>().add(
+                      const ReservationListFiltersCleared(),
+                    ),
                   ),
-                ),
-                ReservationListError(:final message) => _ErrorView(
-                  message: message,
-                  onRetry: _reload,
-                ),
-              },
+                  ReservationListError(:final message) => _ErrorView(
+                    message: message,
+                    onRetry: _reload,
+                  ),
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
