@@ -447,3 +447,24 @@ keytool -printcert -jarfile terenzo-mobile.aab
 ```
 
 Za potpis na svom računaru treba fajl `apps/mobile/android/key.properties` sa poljima `storeFile` (cela putanja do ključa), `storePassword`, `keyAlias` i `keyPassword`. Bez njega se lokalni release build potpisuje debug ključem.
+
+### Javni veb
+
+Stranice o terenima su gotov HTML. Nastaju pri build-u iz podataka sa API servera, pa server mora da radi dok build traje ([odluka 1](docs/kt4-decisions.md#1-kada-nastaju-stranice-pri-build-u)).
+
+```sh
+dart pub global activate jaspr_cli 0.23.5
+docker compose up -d --build
+cd apps/public_web
+dart pub global run jaspr_cli:jaspr build
+dart run tool/serve.dart
+```
+
+Prva komanda je potrebna samo jednom. Sajt je na http://localhost:8084. Druga adresa servera se zadaje pri build-u: `--dart-define=SERVER_URL=http://<adresa>:8080`. Posle promene podataka o terenu treba ponoviti build.
+
+| Šta | Gde |
+| --- | --- |
+| rute i okvir stranice | `apps/public_web/lib/app.dart` |
+| čitanje terena sa servera | `apps/public_web/lib/data/fields.dart` |
+| CSS promenljive iz `design_tokens` | `apps/public_web/lib/styles/brand.dart` |
+| slanje stranica i status 404 | `apps/public_web/tool/serve.dart` |

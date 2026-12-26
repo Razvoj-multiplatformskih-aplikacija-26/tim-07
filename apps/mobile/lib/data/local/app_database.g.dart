@@ -2231,16 +2231,7 @@ class $$CachedFieldsTableTableManager
                 json: json,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$CachedFieldsTable, CachedFieldRow>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $CachedFieldsTable,
-                    CachedFieldRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -2462,18 +2453,7 @@ class $$CachedReservationsTableTableManager
                 json: json,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$CachedReservationsTable, CachedReservationRow>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $CachedReservationsTable,
-                    CachedReservationRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -2622,16 +2602,7 @@ class $$FavoriteFieldsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$FavoriteFieldsTable, FavoriteRow>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $FavoriteFieldsTable,
-                    FavoriteRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -2909,18 +2880,7 @@ class $$QueuedOperationsTableTableManager
                 rejection: rejection,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$QueuedOperationsTable, QueuedOperationRow>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $QueuedOperationsTable,
-                    QueuedOperationRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -2948,18 +2908,20 @@ typedef $$QueuedOperationsTableProcessedTableManager =
       QueuedOperationRow,
       PrefetchHooks Function()
     >;
-typedef $$SyncStatesTableCreateCompanionBuilder = SyncStatesCompanion Function({
-  required String scope,
-  Value<DateTime?> refreshedAt,
-  Value<String?> failure,
-  Value<int> rowid,
-});
-typedef $$SyncStatesTableUpdateCompanionBuilder = SyncStatesCompanion Function({
-  Value<String> scope,
-  Value<DateTime?> refreshedAt,
-  Value<String?> failure,
-  Value<int> rowid,
-});
+typedef $$SyncStatesTableCreateCompanionBuilder =
+    SyncStatesCompanion Function({
+      required String scope,
+      Value<DateTime?> refreshedAt,
+      Value<String?> failure,
+      Value<int> rowid,
+    });
+typedef $$SyncStatesTableUpdateCompanionBuilder =
+    SyncStatesCompanion Function({
+      Value<String> scope,
+      Value<DateTime?> refreshedAt,
+      Value<String?> failure,
+      Value<int> rowid,
+    });
 
 class $$SyncStatesTableFilterComposer
     extends Composer<_$AppDatabase, $SyncStatesTable> {
@@ -3086,16 +3048,7 @@ class $$SyncStatesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$SyncStatesTable, SyncStateRow>(table),
-                  BaseReferences<_$AppDatabase, $SyncStatesTable, SyncStateRow>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -3209,25 +3162,16 @@ class $$SavedSessionsTableTableManager
               $$SavedSessionsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$SavedSessionsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> json = const Value.absent(),
-          }) => SavedSessionsCompanion(id: id, json: json),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String json,
-          }) => SavedSessionsCompanion.insert(id: id, json: json),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> json = const Value.absent(),
+              }) => SavedSessionsCompanion(id: id, json: json),
+          createCompanionCallback:
+              ({Value<int> id = const Value.absent(), required String json}) =>
+                  SavedSessionsCompanion.insert(id: id, json: json),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$SavedSessionsTable, SavedSessionRow>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $SavedSessionsTable,
-                    SavedSessionRow
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),

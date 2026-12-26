@@ -10,3 +10,4 @@ export 'src/exceptions.dart';
 export 'src/formats.dart';
 export 'src/offline_messages.dart';
 export 'src/sports.dart';
+export 'src/week_days.dart';
