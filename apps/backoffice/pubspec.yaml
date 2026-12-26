@@ -38,6 +38,8 @@ dependencies:
     path: ../../packages/session_storage
   messages:
     path: ../../packages/messages
+  flutter_tokens:
+    path: ../../packages/flutter_tokens
   flutter_bloc: ^9.1.1
   equatable: ^2.0.7
   flutter:

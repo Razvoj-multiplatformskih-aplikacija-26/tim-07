@@ -1,29 +1,12 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter_tokens/flutter_tokens.dart';
 
+/// Boje i tipografija dolaze iz paketa design_tokens, istog izvora koji čita javni veb.
 class AppTheme {
-  static const Color primaryColor = Color(0xFF2E7D32);
-  static const String fontFamily = 'Roboto';
-
-  static final ThemeData lightTheme = ThemeData(
-    useMaterial3: true,
-    fontFamily: fontFamily,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: primaryColor,
-      brightness: Brightness.light,
-    ),
+  static final ThemeData lightTheme = themeFrom(Brightness.light).copyWith(
     scaffoldBackgroundColor: Colors.white,
-    appBarTheme: const AppBarTheme(
-      centerTitle: true,
-    ),
+    appBarTheme: const AppBarTheme(centerTitle: true),
   );
 
-  static final ThemeData darkTheme = ThemeData(
-    useMaterial3: true,
-    fontFamily: fontFamily,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: primaryColor,
-      brightness: Brightness.dark,
-    ),
-  );
+  static final ThemeData darkTheme = themeFrom(Brightness.dark);
 }
