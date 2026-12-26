@@ -90,3 +90,56 @@ jobs:
       - name: Widget testovi
         working-directory: apps/${{ matrix.app }}
         run: flutter test
+
+  backoffice-windows:
+    name: Backoffice za Windows (MSIX)
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: apps/backoffice
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Preuzmi pakete
+        run: flutter pub get
+
+      # Tag v1.2.3 daje verziju 1.2.3, a main verziju iz pubspec.yaml.
+      - name: Build
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.Substring(1) }
+            else { (Select-String pubspec.yaml -Pattern '^version:\s*([\d.]+)').Matches[0].Groups[1].Value }
+          "BUILD_VERSION=$version.$env:GITHUB_RUN_NUMBER" >> $env:GITHUB_ENV
+          $options = @("--build-name=$version", "--build-number=$env:GITHUB_RUN_NUMBER")
+          if ($env:SERVER_URL) { $options += "--dart-define=SERVER_URL=$env:SERVER_URL" }
+          flutter build windows --release @options
+
+      - name: Napravi i potpiši MSIX
+        run: ./tool/make_msix.ps1
+
+      - name: Instaliraj i pokreni MSIX
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Certificate build\windows\msix\terenzo-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+          Add-AppxPackage build\windows\msix\terenzo-backoffice.msix
+          $app = Get-AppxPackage rs.terenzo.backoffice
+          if ($app.Version -ne $env:BUILD_VERSION) { throw "Instalirano: '$($app.Version)', a build je $env:BUILD_VERSION" }
+          Start-Process "shell:AppsFolder\$($app.PackageFamilyName)!Backoffice"
+          Start-Sleep 10
+          if (-not (Get-Process backoffice -ErrorAction SilentlyContinue)) { throw 'Program se ugasio posle pokretanja' }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backoffice-windows
+          path: apps/backoffice/build/windows/msix/
+          if-no-files-found: error

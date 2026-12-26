@@ -419,6 +419,19 @@ cd apps/mobile
 flutter test integration_test/reservation_flow_test.dart
 ```
 
+### Backoffice za Windows (MSIX)
+
+Posao `backoffice-windows` radi samo na `main`-u i tagu `v*`. Pravi MSIX, potpisuje ga probnim sertifikatom, pa ga instalira i pokreće na istoj mašini. Artefakt `backoffice-windows` sadrži paket i javni sertifikat. Privatni ključ nastaje u poslu i nestaje sa mašinom.
+
+Instalacija na svom računaru, u PowerShell-u pokrenutom kao administrator, u folderu raspakovanog artefakta:
+
+```powershell
+Import-Certificate terenzo-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage terenzo-backoffice.msix
+```
+
+Adresa servera se u build upisuje iz promenljive `SERVER_URL` u podešavanjima repozitorijuma; bez nje važi podrazumevana, za lokalni server.
+
 ### Potpis Android aplikacije
 
 Aplikacija `rs.terenzo.mobile` se potpisuje našim ključem. Ključ i lozinke su u GitHub Secrets i nikada nisu u repozitorijumu ([odluka 12](docs/kt4-decisions.md#12-šta-je-tajna-i-gde-se-čuva)). SHA-256 otisak sertifikata je:
