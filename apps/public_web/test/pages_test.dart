@@ -70,10 +70,12 @@ void main() {
 
   test('every image has its own alternative text and a field without images has none', () async {
     final withImages = await html(FieldPage(info: info(field(1, images: ['https://x.rs/1.jpg', 'https://x.rs/2.jpg']))));
+    final withOne = await html(FieldPage(info: info(field(1, images: ['https://x.rs/1.jpg']))));
     final without = await html(FieldPage(info: info(field(1))));
 
     expect(withImages, contains('alt="Arena Fudbal, slika 1 od 2"'));
     expect(withImages, contains('alt="Arena Fudbal, slika 2 od 2"'));
+    expect(withOne, contains('alt="Arena Fudbal, slika terena"'));
     expect(without, isNot(contains('<img')));
     expect(without, isNot(contains('class="photos"')));
   });
