@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:messages/messages.dart';
 
 import '../auth/current_user.dart';
-import '../text/reservation_texts.dart';
 
 /// Forma za novu rezervaciju (`/fields/:fieldId/reserve`).
 ///

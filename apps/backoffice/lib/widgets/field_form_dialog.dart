@@ -2,14 +2,14 @@ import 'package:blocs/blocs.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:messages/messages.dart';
 
-import '../text/labels.dart';
 
 String fieldDataErrorLabel(FieldDataError error) => switch (error) {
   FieldDataError.emptyName => 'Unesite naziv terena.',
   FieldDataError.emptyAddress => 'Unesite adresu.',
   FieldDataError.emptyCity => 'Unesite grad.',
-  FieldDataError.invalidPrice => 'Cena mora biti od 0 do $maxPricePerHour din.',
+  FieldDataError.invalidPrice => 'Cena mora biti od 0 do ${formatPrice(maxPricePerHour)}.',
   FieldDataError.invalidPhone => 'Unesite ispravan broj telefona.',
   FieldDataError.invalidLocation => 'Koordinate terena nisu ispravne.',
 };

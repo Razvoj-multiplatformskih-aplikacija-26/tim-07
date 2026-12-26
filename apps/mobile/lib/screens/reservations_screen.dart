@@ -235,7 +235,7 @@ class _ReservationCard extends StatelessWidget {
               _InfoRow(icon: Icons.person_outline, text: userName),
               const SizedBox(height: 12),
               Text(
-                '${reservation.totalPrice} RSD',
+                formatPrice(reservation.totalPrice),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

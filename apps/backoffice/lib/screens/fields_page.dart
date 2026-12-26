@@ -2,8 +2,8 @@ import 'package:blocs/blocs.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:messages/messages.dart';
 
-import '../text/labels.dart';
 import '../widgets/field_form_dialog.dart';
 import '../widgets/schedule_editor.dart';
 

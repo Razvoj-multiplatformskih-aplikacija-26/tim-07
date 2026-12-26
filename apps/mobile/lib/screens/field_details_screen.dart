@@ -6,7 +6,6 @@ import 'package:messages/messages.dart';
 import 'package:go_router/go_router.dart';
 
 import '../text/field_texts.dart';
-import '../text/reservation_texts.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/sport_icon.dart';
 import '../widgets/sync_status.dart';
@@ -109,7 +108,7 @@ class FieldDetailsScreen extends StatelessWidget {
               const Icon(Icons.payments_outlined),
               const SizedBox(width: 8),
               Text(
-                '${field.pricePerHour} RSD / sat',
+                '${formatPrice(field.pricePerHour)} / sat',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,

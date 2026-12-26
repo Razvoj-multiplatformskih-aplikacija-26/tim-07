@@ -119,7 +119,7 @@ void main() {
       expect(find.text('Nova rezervacija'), findsOneWidget);
       expect(find.text('Arena Fudbal'), findsOneWidget);
       // Arena Fudbal košta 3500 po satu.
-      expect(find.text('Cena: 3500 RSD'), findsOneWidget);
+      expect(find.text('Cena: 3.500 RSD'), findsOneWidget);
       expect(
         find.widgetWithText(TextFormField, marko.fullName),
         findsOneWidget,
@@ -131,7 +131,7 @@ void main() {
 
       await typeTimes(tester, start: '12:00', end: '13:30');
 
-      expect(find.text('Cena: 5250 RSD'), findsOneWidget);
+      expect(find.text('Cena: 5.250 RSD'), findsOneWidget);
     });
 
     testWidgets('pogrešan oblik vremena se prijavljuje odmah', (tester) async {
@@ -143,7 +143,7 @@ void main() {
         find.text('Unesite vreme u obliku HH:mm, na primer 18:00.'),
         findsOneWidget,
       );
-      expect(find.text('Cena: 3500 RSD'), findsNothing);
+      expect(find.text('Cena: 3.500 RSD'), findsNothing);
     });
 
     testWidgets('pravilo iz domena se prikazuje porukom iz paketa messages', (
@@ -327,7 +327,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Potvrdi rezervaciju'), findsOneWidget);
-      expect(find.text('Cena: 3500 RSD'), findsOneWidget);
+      expect(find.text('Cena: 3.500 RSD'), findsOneWidget);
     });
   });
 }

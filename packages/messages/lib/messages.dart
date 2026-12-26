@@ -6,4 +6,6 @@
 
 export 'src/error_messages.dart';
 export 'src/exceptions.dart';
+export 'src/formats.dart';
 export 'src/offline_messages.dart';
+export 'src/sports.dart';
