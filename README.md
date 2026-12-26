@@ -468,3 +468,16 @@ Prva komanda je potrebna samo jednom. Sajt je na http://localhost:8084. Druga ad
 | čitanje terena sa servera | `apps/public_web/lib/data/fields.dart` |
 | CSS promenljive iz `design_tokens` | `apps/public_web/lib/styles/brand.dart` |
 | slanje stranica i status 404 | `apps/public_web/tool/serve.dart` |
+
+### CI
+
+Svaki push pokreće poslove iz `.github/workflows/ci.yml` ([odluka 11](docs/kt4-decisions.md#11-šta-se-kada-pokreće)).
+
+| Posao | Šta proverava | Kada |
+| ----- | ------------- | ---- |
+| `packages` | analiza i testovi paketa na tri mete | svaki push |
+| `server` | testovi servera nad PostgreSQL bazom | svaki push |
+| `apps` | widget testovi mobilne aplikacije i backoffice-a | svaki push |
+| `public-web` | testovi sajta, build nad pravim API serverom i `check_pages.sh` | svaki push |
+| `integration` | integracioni test na Android emulatoru | `main` i tag `v*` |
+| `backoffice-windows` | MSIX se pravi, instalira i pokreće | `main` i tag `v*` |
