@@ -138,7 +138,7 @@ class _Details extends StatelessWidget {
         const _SectionTitle('Korisnik'),
         _InfoRow(
           label: 'Ime',
-          value: user?.fullName ?? 'Korisnik #${reservation.userId.value}',
+          value: user?.fullName ?? deletedAccountLabel,
         ),
         if (user != null) ...[
           _InfoRow(label: 'Email', value: user.email),

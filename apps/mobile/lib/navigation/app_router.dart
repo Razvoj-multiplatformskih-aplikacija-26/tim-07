@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../screens/delete_account_screen.dart';
 import '../screens/favorites_screen.dart';
 import '../screens/field_details_screen.dart';
 import '../screens/fields_screen.dart';
@@ -28,6 +29,7 @@ import 'main_navigation.dart';
 ///   /reservations/:reservationId       detalj rezervacije
 ///   /favorites                         omiljeni tereni (traži prijavu)
 ///   /rejected                          izmene koje server nije prihvatio (traži prijavu)
+///   /account/delete                    brisanje naloga (traži prijavu)
 ///   /login?from=ADRESA                 prijava
 ///
 /// Katalog (`/`, `/fields`, `/fields/:id`) je javan. Rezervisanje i moje
@@ -51,6 +53,10 @@ class AppRouter {
       GoRoute(
         path: '/favorites',
         builder: (context, state) => const FavoritesScreen(),
+      ),
+      GoRoute(
+        path: '/account/delete',
+        builder: (context, state) => const DeleteAccountScreen(),
       ),
       GoRoute(
         path: '/rejected',
@@ -180,6 +186,7 @@ class AppRouter {
       uri.path.startsWith('/reservations') ||
       uri.path == '/favorites' ||
       uri.path == '/rejected' ||
+      uri.path == '/account/delete' ||
       RegExp(r'^/fields/[^/]+/reserve$').hasMatch(uri.path);
 
   /// Kuda router šalje korisnika, ili `null` kada ostaje gde jeste.

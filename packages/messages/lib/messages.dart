@@ -4,6 +4,7 @@
 // koda, ovim paketom. Isti tekst se koristi kada pravilo proveri klijent i kada
 // ga odbije server.
 
+export 'src/account_messages.dart';
 export 'src/error_messages.dart';
 export 'src/exceptions.dart';
 export 'src/formats.dart';

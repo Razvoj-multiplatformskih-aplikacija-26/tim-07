@@ -56,6 +56,10 @@ final class OfflineAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount({required String password}) =>
+      inner.deleteAccount(password: password);
+
+  @override
   Future<void> logOut() async {
     await _clear();
     await inner.logOut();

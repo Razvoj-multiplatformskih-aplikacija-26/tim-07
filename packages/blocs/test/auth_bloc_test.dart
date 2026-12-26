@@ -49,6 +49,15 @@ AuthLoginRequested login(String email, String password) =>
     AuthLoginRequested(email: email, password: password);
 
 void main() {
+  test('obrisan nalog vraća aplikaciju u stanje bez prijave', () async {
+    final bloc = AuthBloc(repository: repositoryAt(() => now), app: ClientApp.mobile);
+    addTearDown(bloc.close);
+
+    final states = await run(bloc, [login('ana@example.com', 'ana-lozinka'), const AuthAccountDeleted()]);
+
+    expect(states.last, const AuthUnauthenticated(reason: SignOutReason.accountDeleted));
+  });
+
   late FakeAuthRepository repository;
   late DateTime Function() clock;
   late DateTime current;

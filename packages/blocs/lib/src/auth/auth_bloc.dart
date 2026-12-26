@@ -23,6 +23,11 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLoginRequested>(_onLoginRequested);
     on<AuthLogoutRequested>(_onLogoutRequested);
     on<AuthSessionExpired>(_onSessionExpired);
+    on<AuthAccountDeleted>(
+      (event, emit) => emit(
+        const AuthUnauthenticated(reason: SignOutReason.accountDeleted),
+      ),
+    );
 
     _expirations = repository.expirations.listen(
       (_) => add(const AuthSessionExpired()),

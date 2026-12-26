@@ -6,6 +6,9 @@ enum SignOutReason {
   /// Korisnik se sam odjavio.
   loggedOut,
 
+  /// Korisnik je obrisao svoj nalog.
+  accountDeleted,
+
   /// Prijava je istekla; aplikacija to kaže i traži novu prijavu.
   expired,
 

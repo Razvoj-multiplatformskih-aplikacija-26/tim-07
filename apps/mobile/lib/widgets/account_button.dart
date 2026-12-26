@@ -8,7 +8,7 @@ import 'package:messages/messages.dart';
 import '../navigation/app_router.dart';
 
 /// Dugme u traci aplikacije: prijava kada niko nije prijavljen, a kada jeste,
-/// meni sa imenom korisnika i odjavom.
+/// meni sa imenom korisnika, odjavom i brisanjem naloga.
 class AccountButton extends StatelessWidget {
   const AccountButton({super.key});
 
@@ -63,7 +63,9 @@ class _AccountMenuState extends State<_AccountMenu> {
         return PopupMenuButton<String>(
           tooltip: 'Nalog',
           icon: const Icon(Icons.account_circle_outlined),
-          onSelected: (_) => _logOut(unsent),
+          onSelected: (action) => action == 'delete'
+              ? context.push('/account/delete')
+              : _logOut(unsent),
           itemBuilder: (_) => [
             PopupMenuItem<String>(
               enabled: false,
@@ -78,6 +80,13 @@ class _AccountMenuState extends State<_AccountMenu> {
               child: ListTile(
                 leading: Icon(Icons.logout),
                 title: Text('Odjavi se'),
+              ),
+            ),
+            const PopupMenuItem<String>(
+              value: 'delete',
+              child: ListTile(
+                leading: Icon(Icons.delete_forever_outlined),
+                title: Text('Obriši nalog'),
               ),
             ),
           ],

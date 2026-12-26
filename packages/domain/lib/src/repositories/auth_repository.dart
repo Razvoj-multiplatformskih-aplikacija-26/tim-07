@@ -21,6 +21,10 @@ abstract interface class AuthRepository {
   /// ili `null` kada je nema ili je istekla.
   Future<UserSession?> restore();
 
+  /// Trajno briše nalog prijavljenog korisnika na serveru. Sačuvanu prijavu ne dira:
+  /// nju briše [logOut]. Baca izuzetak kada lozinka nije tačna ili servera nema.
+  Future<void> deleteAccount({required String password});
+
   /// Briše sačuvanu prijavu.
   Future<void> logOut();
 

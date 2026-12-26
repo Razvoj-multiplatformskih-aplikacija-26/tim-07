@@ -42,7 +42,7 @@ final class Reservation {
   /// Ko je rezervisao, kako ga vidi osoblje terena. Server ga šalje samo
   /// vlasniku terena i administratoru (korisnik svoju rezervaciju ne vidi sa
   /// ovim poljem), pa je `null` kada ga ima samo [userId]. Ekran tada piše
-  /// „Korisnik #id“, ne tuđe ime.
+  /// „Obrisan nalog“, ne tuđe ime.
   final AppUser? customer;
 
   /// Ocena (1-5) koju je rezervisao dao terenu za ovu rezervaciju; `null` dok teren nije ocenjen.

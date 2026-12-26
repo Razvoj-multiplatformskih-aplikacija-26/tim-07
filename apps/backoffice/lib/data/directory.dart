@@ -1,5 +1,6 @@
 import 'package:domain/domain.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:messages/messages.dart';
 
 import 'backoffice_demo_data.dart';
 
@@ -19,15 +20,14 @@ final class BackofficeDirectory {
 
   String fieldName(FieldId id) => fields[id]?.name ?? 'Teren #${id.value}';
 
-  String userName(UserId id) => users[id]?.fullName ?? 'Korisnik #${id.value}';
-
   /// Ko je rezervisao: podaci koje je server poslao uz rezervaciju (vlasnik
-  /// terena ih dobija), a ako ih nema, imenik. Ime se nikad ne izmišlja.
+  /// terena ih dobija), a ako ih nema, imenik. Server ih ne šalje samo kada je
+  /// korisnik obrisao nalog.
   AppUser? customerOf(Reservation reservation) =>
       reservation.customer ?? user(reservation.userId);
 
   String customerName(Reservation reservation) =>
-      reservation.customer?.fullName ?? userName(reservation.userId);
+      customerOf(reservation)?.fullName ?? deletedAccountLabel;
 }
 
 final class DirectoryCubit extends Cubit<BackofficeDirectory> {

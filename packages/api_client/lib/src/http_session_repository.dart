@@ -65,6 +65,12 @@ final class HttpSessionRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount({required String password}) => _api.post(
+    ApiPaths.accountDeletion,
+    body: DeleteAccountRequestDto(password: password).toJson(),
+  );
+
+  @override
   Future<void> logOut() => _api.session.clear();
 
   /// Javlja kada server kaže da prijava više ne važi.
