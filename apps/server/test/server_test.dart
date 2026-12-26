@@ -738,6 +738,12 @@ void main() {
       expect(allowed.headers['access-control-allow-origin'], 'http://localhost:8081');
     });
 
+    test('the backoffice and the public website may read the server by default', () {
+      final config = ServerConfig.fromEnvironment({'DATABASE_URL': 'x', 'JWT_SECRET': 'a' * 64});
+
+      expect(config.corsOrigins, ['http://localhost:8081', 'http://localhost:8084']);
+    });
+
     test('an unknown route answers with the error format of the contract', () async {
       final answer = await http.get(base.replace(path: '/nema'));
 
