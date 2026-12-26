@@ -120,12 +120,23 @@ jobs:
 
       - name: Napravi stranice
         working-directory: apps/public_web
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
         run: |
-          dart pub global run jaspr_cli:jaspr build
+          dart pub global run jaspr_cli:jaspr build ${SERVER_URL:+--dart-define=SERVER_URL="$SERVER_URL"}
           rm -r build/jaspr/packages
 
       - name: Proveri stranice
         run: sh apps/public_web/tool/check_pages.sh
+
+      - name: Sačuvaj stranice
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v7
+        with:
+          name: public-web
+          path: apps/public_web/build/jaspr
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Log servera ako posao padne
         if: failure()
@@ -162,6 +173,149 @@ jobs:
           arch: x86_64
           working-directory: apps/mobile
           script: flutter test integration_test/reservation_flow_test.dart
+
+  version:
+    name: Verzija
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pročitaj verziju iz taga ili iz pubspec.yaml
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            name="${GITHUB_REF_NAME#v}"
+          else
+            name=$(sed -nE 's/^version: *([0-9.]+).*/\1/p' apps/mobile/pubspec.yaml)
+          fi
+          if [[ ! "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag mora da izgleda kao v1.2.0, a ne $GITHUB_REF_NAME"
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Verzija $name, broj $GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+
+  android:
+    name: Mobilna aplikacija (AAB)
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Preuzmi pakete
+        run: flutter pub get
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Vrati ključ za potpis
+        env:
+          KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Nedostaje ključ za potpis: UPLOAD_ vrednosti u GitHub Secrets nisu sve upisane ($name)"
+              exit 1
+            fi
+          done
+          base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/upload.jks"
+          {
+            printf 'storeFile=%s\n' "$RUNNER_TEMP/upload.jks"
+            printf 'storePassword=%s\n' "${STORE_PASSWORD//\\/\\\\}"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "${KEY_PASSWORD//\\/\\\\}"
+          } > apps/mobile/android/key.properties
+
+      - name: Build
+        working-directory: apps/mobile
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
+          VERSION: ${{ needs.version.outputs.name }}
+        run: |
+          flutter build appbundle --release --build-name="$VERSION" --build-number="$GITHUB_RUN_NUMBER" \
+            ${SERVER_URL:+--dart-define=SERVER_URL="$SERVER_URL"}
+          cp build/app/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/terenzo-mobile.aab"
+
+      - name: Uporedi potpis sa otiskom iz README-a
+        run: |
+          expected=$(grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' README.md)
+          actual=$(keytool -printcert -jarfile "$RUNNER_TEMP/terenzo-mobile.aab" | grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' | sort -u)
+          echo "Otisak: $actual"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::AAB nije potpisan našim ključem"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mobile-android
+          path: ${{ runner.temp }}/terenzo-mobile.aab
+          if-no-files-found: error
+          retention-days: 14
+
+  backoffice-web:
+    name: Backoffice za veb
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Preuzmi pakete
+        run: flutter pub get
+
+      - name: Build
+        working-directory: apps/backoffice
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
+          VERSION: ${{ needs.version.outputs.name }}
+        run: |
+          flutter build web --release --build-name="$VERSION" --build-number="$GITHUB_RUN_NUMBER" \
+            ${SERVER_URL:+--dart-define=SERVER_URL="$SERVER_URL"}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backoffice-web
+          path: apps/backoffice/build/web
+          if-no-files-found: error
+          retention-days: 14
+
+  server-image:
+    name: Docker slika servera
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Napravi sliku i sačuvaj je kao fajl
+        env:
+          VERSION: ${{ needs.version.outputs.name }}
+        run: |
+          docker build --file apps/server/Dockerfile --tag "terenzo-server:$VERSION" .
+          docker save "terenzo-server:$VERSION" | gzip > "$RUNNER_TEMP/terenzo-server.tar.gz"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server
+          path: ${{ runner.temp }}/terenzo-server.tar.gz
+          if-no-files-found: error
+          retention-days: 14
 
   backoffice-windows:
     name: Backoffice za Windows (MSIX)
@@ -215,3 +369,40 @@ jobs:
           name: backoffice-windows
           path: apps/backoffice/build/windows/msix/
           if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs:
+      - packages
+      - server
+      - apps
+      - public-web
+      - integration
+      - version
+      - android
+      - backoffice-web
+      - backoffice-windows
+      - server-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: builds
+
+      - name: Spakuj veb buildove
+        working-directory: builds
+        run: |
+          for name in backoffice-web public-web; do
+            (cd "$name" && zip -qr "../$name.zip" .)
+            rm -r "$name"
+          done
+
+      - name: Objavi Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find builds -type f -print0 |
+            xargs -0 gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
