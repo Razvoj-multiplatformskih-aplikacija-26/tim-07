@@ -1,0 +1,81 @@
+import 'package:design_tokens/design_tokens.dart';
+import 'package:flutter/material.dart';
+
+ColorScheme colorSchemeFrom(ColorTokens tokens, Brightness brightness) => ColorScheme(
+  brightness: brightness,
+  primary: Color(tokens.primary),
+  onPrimary: Color(tokens.onPrimary),
+  primaryContainer: Color(tokens.primaryContainer),
+  onPrimaryContainer: Color(tokens.onPrimaryContainer),
+  primaryFixed: Color(tokens.primaryFixed),
+  primaryFixedDim: Color(tokens.primaryFixedDim),
+  onPrimaryFixed: Color(tokens.onPrimaryFixed),
+  onPrimaryFixedVariant: Color(tokens.onPrimaryFixedVariant),
+  secondary: Color(tokens.secondary),
+  onSecondary: Color(tokens.onSecondary),
+  secondaryContainer: Color(tokens.secondaryContainer),
+  onSecondaryContainer: Color(tokens.onSecondaryContainer),
+  secondaryFixed: Color(tokens.secondaryFixed),
+  secondaryFixedDim: Color(tokens.secondaryFixedDim),
+  onSecondaryFixed: Color(tokens.onSecondaryFixed),
+  onSecondaryFixedVariant: Color(tokens.onSecondaryFixedVariant),
+  tertiary: Color(tokens.tertiary),
+  onTertiary: Color(tokens.onTertiary),
+  tertiaryContainer: Color(tokens.tertiaryContainer),
+  onTertiaryContainer: Color(tokens.onTertiaryContainer),
+  tertiaryFixed: Color(tokens.tertiaryFixed),
+  tertiaryFixedDim: Color(tokens.tertiaryFixedDim),
+  onTertiaryFixed: Color(tokens.onTertiaryFixed),
+  onTertiaryFixedVariant: Color(tokens.onTertiaryFixedVariant),
+  error: Color(tokens.error),
+  onError: Color(tokens.onError),
+  errorContainer: Color(tokens.errorContainer),
+  onErrorContainer: Color(tokens.onErrorContainer),
+  surface: Color(tokens.surface),
+  onSurface: Color(tokens.onSurface),
+  surfaceDim: Color(tokens.surfaceDim),
+  surfaceBright: Color(tokens.surfaceBright),
+  surfaceContainerLowest: Color(tokens.surfaceContainerLowest),
+  surfaceContainerLow: Color(tokens.surfaceContainerLow),
+  surfaceContainer: Color(tokens.surfaceContainer),
+  surfaceContainerHigh: Color(tokens.surfaceContainerHigh),
+  surfaceContainerHighest: Color(tokens.surfaceContainerHighest),
+  onSurfaceVariant: Color(tokens.onSurfaceVariant),
+  outline: Color(tokens.outline),
+  outlineVariant: Color(tokens.outlineVariant),
+  shadow: Color(tokens.shadow),
+  scrim: Color(tokens.scrim),
+  inverseSurface: Color(tokens.inverseSurface),
+  onInverseSurface: Color(tokens.onInverseSurface),
+  inversePrimary: Color(tokens.inversePrimary),
+  surfaceTint: Color(tokens.surfaceTint),
+);
+
+TextStyle textStyleFrom(TextToken token) => TextStyle(
+  fontSize: token.size,
+  height: token.height,
+  fontWeight: FontWeight(token.weight),
+);
+
+final TextTheme tokenTextTheme = TextTheme(
+  headlineLarge: textStyleFrom(TextTokens.headlineLarge),
+  headlineMedium: textStyleFrom(TextTokens.headlineMedium),
+  titleLarge: textStyleFrom(TextTokens.titleLarge),
+  titleMedium: textStyleFrom(TextTokens.titleMedium),
+  bodyLarge: textStyleFrom(TextTokens.bodyLarge),
+  bodyMedium: textStyleFrom(TextTokens.bodyMedium),
+  bodySmall: textStyleFrom(TextTokens.bodySmall),
+  labelLarge: textStyleFrom(TextTokens.labelLarge),
+);
+
+ThemeData themeFrom(Brightness brightness, {VisualDensity? visualDensity}) => ThemeData(
+  useMaterial3: true,
+  visualDensity: visualDensity,
+  fontFamily: Fonts.family,
+  fontFamilyFallback: Fonts.fallback,
+  textTheme: tokenTextTheme,
+  colorScheme: colorSchemeFrom(
+    brightness == Brightness.light ? ColorTokens.light : ColorTokens.dark,
+    brightness,
+  ),
+);

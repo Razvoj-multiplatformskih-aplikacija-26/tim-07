@@ -12,6 +12,8 @@ workspace:
   - packages/contract
   - packages/mapping
   - packages/messages
+  - packages/design_tokens
+  - packages/flutter_tokens
   - packages/api_client
   - packages/session_storage
   - plugins/terenzo_location

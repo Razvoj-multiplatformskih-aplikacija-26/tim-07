@@ -1,0 +1,18 @@
+name: flutter_tokens
+description: "Builds the Flutter color scheme and text theme from design_tokens, for both Flutter apps."
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  design_tokens: any
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+resolution: workspace

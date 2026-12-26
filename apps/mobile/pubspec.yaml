@@ -34,6 +34,8 @@ dependencies:
     path: ../../packages/blocs
   messages:
     path: ../../packages/messages
+  flutter_tokens:
+    path: ../../packages/flutter_tokens
   api_client:
     path: ../../packages/api_client
   session_storage:
