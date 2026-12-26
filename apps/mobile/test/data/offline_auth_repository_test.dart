@@ -41,6 +41,9 @@ final class _Server implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount({required String password}) async {}
+
+  @override
   Future<void> logOut() async => tokenStored = false;
 
   @override

@@ -98,11 +98,15 @@ void main() {
   );
 
   testWidgets(
-    'bez podataka o korisniku piše samo broj, bez izmišljenog imena',
+    'bez podataka o korisniku piše da je nalog obrisan, i u tabeli i u detaljima',
     (tester) async {
       await pumpApp(tester, [reservation(1, 777)]);
 
-      expect(find.text('Korisnik #777'), findsOneWidget);
+      expect(find.text('Obrisan nalog'), findsOneWidget);
+
+      await tester.tap(find.text('#1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Obrisan nalog'), findsNWidgets(2));
     },
   );
 

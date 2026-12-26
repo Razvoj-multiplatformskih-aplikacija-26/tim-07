@@ -13,7 +13,8 @@ import 'operation_codec.dart';
 /// - Ključ (UUID v4) nastaje jednom, pri upisu u red, i ne menja se između pokušaja.
 /// - Šalje se jedna po jedna operacija, redom nastanka, i samo operacije prijavljenog korisnika.
 /// - Odbijena operacija ostaje u bazi kao odbijena, dok je korisnik ne potvrdi (`acknowledge`).
-/// - Operacija se nikad ne briše tiho: ni pri odjavi, ni kada prijava istekne.
+/// - Operacija se nikad ne briše tiho: ni pri odjavi, ni kada prijava istekne. Izuzetak je brisanje naloga
+///   (`discardAll`): taj korisnik ne može da se vrati, pa izmena nema kome da se pošalje.
 final class DriftOperationQueue implements OperationQueue {
   DriftOperationQueue({
     required this._database,
@@ -120,6 +121,11 @@ final class DriftOperationQueue implements OperationQueue {
   Future<void> acknowledge(String key) => (_database.delete(
     _rows,
   )..where((row) => row.key.equals(key) & row.rejectedAt.isNotNull())).go();
+
+  @override
+  Future<void> discardAll(UserId user) => (_database.delete(
+    _rows,
+  )..where((row) => row.userId.equals(user.value))).go();
 
   QueuedOperation? _read(QueuedOperationRow row) {
     final OfflineOperation operation;

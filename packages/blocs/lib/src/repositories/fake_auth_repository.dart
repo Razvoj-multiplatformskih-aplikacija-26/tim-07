@@ -89,6 +89,24 @@ final class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount({required String password}) async {
+    await _network();
+
+    final email = _session?.user.email.toLowerCase();
+    if (email == null) {
+      throw const ServerRejectedException(
+        ErrorDto(code: ErrorCodes.unauthenticated),
+      );
+    }
+    if (_accounts[email]?.password != password) {
+      throw const ServerRejectedException(
+        ErrorDto(code: ErrorCodes.invalidCredentials),
+      );
+    }
+    _accounts.remove(email);
+  }
+
+  @override
   Future<void> logOut() async => _session = null;
 
   @override

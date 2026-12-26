@@ -65,6 +65,19 @@ void main() {
       },
     );
 
+    test('brisanje naloga briše i neposlate operacije, ali samo tog korisnika', () async {
+      final queue = queueWith(ScriptedSender([]));
+      await queue.enqueue(const AddFavorite(FieldId(4)));
+      signedIn = const UserId(2);
+      final other = await queue.enqueue(const AddFavorite(FieldId(5)));
+
+      await queue.discardAll(const UserId(1));
+
+      expect((await queue.watchQueue().first).single.key, other.key);
+      signedIn = const UserId(1);
+      expect(await queue.watchQueue().first, isEmpty);
+    });
+
     test('ekran odmah vidi operaciju kao onu koja čeka slanje', () async {
       final queue = queueWith(ScriptedSender([]));
       final seen = <List<QueuedOperation>>[];

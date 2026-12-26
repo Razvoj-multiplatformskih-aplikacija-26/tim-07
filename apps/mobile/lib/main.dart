@@ -270,6 +270,7 @@ class _MyAppState extends State<MyApp> {
         RepositoryProvider<FieldScheduleRepository>.value(
           value: widget.scheduleRepository,
         ),
+        RepositoryProvider<AuthRepository>.value(value: widget.authRepository),
         RepositoryProvider<FieldsFeed>.value(value: _offline.fields),
         RepositoryProvider<OperationQueue>.value(value: _offline.queue),
       ],

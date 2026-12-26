@@ -209,4 +209,8 @@ final class InMemoryOperationQueue implements OperationQueue {
   Future<void> acknowledge(String key) async => _queue.set(
     List.unmodifiable(_all.where((operation) => !(operation.key == key && operation.isRejected))),
   );
+
+  @override
+  Future<void> discardAll(UserId user) async =>
+      _queue.set(List.unmodifiable(_all.where((operation) => operation.userId != user)));
 }

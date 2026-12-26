@@ -42,6 +42,9 @@ abstract interface class OperationQueue {
   Future<void> send();
 
   Future<void> acknowledge(String key);
+
+  /// Briše sve operacije korisnika, i neposlate. Samo posle brisanja naloga.
+  Future<void> discardAll(UserId user);
 }
 
 sealed class SendOutcome {

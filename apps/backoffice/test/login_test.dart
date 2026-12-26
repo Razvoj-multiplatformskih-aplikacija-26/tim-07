@@ -56,10 +56,10 @@ void main() {
 
     await signIn(tester, 'vlasnik@terenzo.rs');
 
-    // Rezervacija 1 pripada korisniku 1. Demo korisnik 1 je „Jovan Petrović“, ali
-    // nad serverom korisnik 1 može biti bilo ko, pa se tuđe ime ne izmišlja.
+    // Rezervacija 1 pripada korisniku 1, a demo korisnik 1 je „Jovan Petrović“. Nad
+    // serverom ime stiže uz rezervaciju; kada ga nema, nalog je obrisan.
     expect(find.text('Jovan Petrović'), findsNothing);
-    expect(find.text('Korisnik #1'), findsWidgets);
+    expect(find.text('Obrisan nalog'), findsWidgets);
     // Tereni se čitaju iz izvora podataka, pa imaju prava imena.
     expect(find.text('Arena Fudbal'), findsWidgets);
   });

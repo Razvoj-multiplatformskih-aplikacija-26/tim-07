@@ -29,6 +29,11 @@ final class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
 
+/// Nalog je obrisan (`AccountDeletionBloc`), pa korisnik više nije prijavljen.
+final class AuthAccountDeleted extends AuthEvent {
+  const AuthAccountDeleted();
+}
+
 /// Server je rekao da prijava više ne važi (šalje je sam Bloc iz `expirations`).
 final class AuthSessionExpired extends AuthEvent {
   const AuthSessionExpired();
