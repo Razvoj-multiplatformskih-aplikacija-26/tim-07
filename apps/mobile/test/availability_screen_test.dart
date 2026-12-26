@@ -13,7 +13,6 @@ import 'package:mobile/data/mobile_repository.dart';
 import 'package:mobile/data/mobile_schedule_repository.dart';
 import 'package:mobile/main.dart';
 import 'package:mobile/screens/field_details_screen.dart';
-import 'package:mobile/text/reservation_texts.dart';
 
 void main() {
   final tomorrow = DateUtils.dateOnly(

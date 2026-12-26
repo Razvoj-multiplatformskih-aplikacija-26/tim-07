@@ -1,7 +1,7 @@
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
+import 'package:messages/messages.dart';
 
-import '../text/reservation_texts.dart';
 import 'sport_icon.dart';
 
 class FieldCard extends StatelessWidget {
@@ -66,7 +66,7 @@ class FieldCard extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: Text(
-                  '$pricePerHour RSD / sat',
+                  '${formatPrice(pricePerHour)} / sat',
                   style: TextStyle(
                     color: colorScheme.primary,
                     fontSize: 17,

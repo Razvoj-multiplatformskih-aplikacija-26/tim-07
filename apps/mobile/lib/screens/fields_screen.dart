@@ -2,9 +2,9 @@ import 'package:blocs/blocs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:messages/messages.dart';
 
 import '../text/field_texts.dart';
-import '../text/reservation_texts.dart';
 import '../widgets/account_button.dart';
 import '../widgets/field_card.dart';
 import '../widgets/fields_simulation_menu.dart';

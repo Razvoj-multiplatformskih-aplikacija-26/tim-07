@@ -9,33 +9,4 @@ String statusLabel(ReservationStatus status) {
   };
 }
 
-String sportLabel(SportType sport) {
-  return switch (sport) {
-    SportType.football => 'Fudbal',
-    SportType.basketball => 'Košarka',
-    SportType.tennis => 'Tenis',
-    SportType.padel => 'Padel',
-    SportType.volleyball => 'Odbojka',
-    SportType.swimming => 'Plivanje',
-    SportType.futsal => 'Futsal',
-    SportType.other => 'Ostalo',
-  };
-}
-
 String errorDetails(String message) => message.replaceFirst('Bad state: ', '');
-
-String formatDate(DateTime date) {
-  final day = date.day.toString().padLeft(2, '0');
-  final month = date.month.toString().padLeft(2, '0');
-  return '$day.$month.${date.year}.';
-}
-
-String formatPrice(int amount) => '$amount RSD';
-
-String formatClock(DateTime time) =>
-    '${time.hour.toString().padLeft(2, '0')}:'
-    '${time.minute.toString().padLeft(2, '0')}';
-
-String formatTimeRange(DateTime start, DateTime end) {
-  return '${formatClock(start)} - ${formatClock(end)}';
-}

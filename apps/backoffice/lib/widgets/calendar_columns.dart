@@ -3,6 +3,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:messages/messages.dart';
 
 import '../data/directory.dart';
 import '../selection/reservation_selection_bloc.dart';

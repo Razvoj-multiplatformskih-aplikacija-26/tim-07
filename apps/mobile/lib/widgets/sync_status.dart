@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:messages/messages.dart';
 
-import '../text/reservation_texts.dart';
 
 const connectedMessage = 'Na vezi sa serverom';
 const connectingMessage = 'Povezivanje…';
