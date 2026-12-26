@@ -1,27 +1,15 @@
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart' hide TimeOfDay;
-
-const dayLabels = {
-  WeekDay.monday: 'Ponedeljak',
-  WeekDay.tuesday: 'Utorak',
-  WeekDay.wednesday: 'Sreda',
-  WeekDay.thursday: 'Četvrtak',
-  WeekDay.friday: 'Petak',
-  WeekDay.saturday: 'Subota',
-  WeekDay.sunday: 'Nedelja',
-};
+import 'package:messages/messages.dart';
 
 final _times = [
   for (var minutes = 0; minutes < 24 * 60; minutes += 30) TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
 ];
 
-String _time(TimeOfDay time) =>
-    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-
 String scheduleErrorLabel(ScheduleValidationError error) => switch (error) {
-  OpeningAfterClosing(:final day) => '${dayLabels[day]}: otvaranje mora biti pre zatvaranja.',
-  InvalidTimeOfDay(:final day) => '${dayLabels[day]}: neispravno vreme.',
-  DuplicateScheduleDay(:final day) => '${dayLabels[day]}: dan je naveden dvaput.',
+  OpeningAfterClosing(:final day) => '${weekDayLabel(day!)}: otvaranje mora biti pre zatvaranja.',
+  InvalidTimeOfDay(:final day) => '${weekDayLabel(day!)}: neispravno vreme.',
+  DuplicateScheduleDay(:final day) => '${weekDayLabel(day!)}: dan je naveden dvaput.',
   ScheduleForOtherField() => 'Radno vreme pripada drugom terenu.',
   ScheduleConflictsWithReservations() => 'Radno vreme se ne poklapa sa postojećim rezervacijama.',
 };
@@ -96,7 +84,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
     onChanged: enabled ? (minutes) => setState(() => onChanged(minutes ?? value)) : null,
     hint: Text(label),
     items: [
-      for (final time in _times) DropdownMenuItem(value: time.totalMinutes, child: Text(_time(time))),
+      for (final time in _times) DropdownMenuItem(value: time.totalMinutes, child: Text(formatTimeOfDay(time))),
     ],
   );
 
@@ -111,7 +99,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
         for (final entry in _days.entries)
           Row(
             children: [
-              SizedBox(width: 110, child: Text(dayLabels[entry.key]!)),
+              SizedBox(width: 110, child: Text(weekDayLabel(entry.key))),
               Checkbox(
                 value: entry.value.open,
                 onChanged: widget.busy ? null : (value) => setState(() => entry.value.open = value ?? false),
