@@ -396,6 +396,20 @@ Zašto baš ova tri pravila piše u [odluci 9](docs/kt4-decisions.md#9-tri-najsk
 
 Da korisnik ne vidi i ne menja tuđe podatke proveravaju serverski testovi nad pravom bazom: `cd apps/server && dart test --name "another user"`.
 
+### Testovi na tri mete i po platformi
+
+Čisti Dart paketi (`domain`, `contract`, `mapping`, `messages`, `design_tokens`, `api_client`, `blocs`) prolaze na Dart VM-u, u JavaScript-u i u WebAssembly-ju. U folderu paketa:
+
+```sh
+dart test -p vm,chrome
+dart test -p chrome -c dart2wasm
+```
+
+| Šta se proverava | Test |
+| ---------------- | ---- |
+| Bloc glavnog ekrana (`FieldsBloc`) nad lažnim repozitorijumom, za uspeh i za grešku | grupa „FieldsBloc: učitavanje“ u `packages/blocs/test/fields_bloc_test.dart` |
+| Prečica za pretragu rezervacija: ⌘K na macOS-u, Ctrl+K na Windows-u, bez uređaja te platforme | `apps/backoffice/test/platform_test.dart` |
+
 ### Potpis Android aplikacije
 
 Aplikacija `rs.terenzo.mobile` se potpisuje našim ključem. Ključ i lozinke su u GitHub Secrets i nikada nisu u repozitorijumu ([odluka 12](docs/kt4-decisions.md#12-šta-je-tajna-i-gde-se-čuva)). SHA-256 otisak sertifikata je:

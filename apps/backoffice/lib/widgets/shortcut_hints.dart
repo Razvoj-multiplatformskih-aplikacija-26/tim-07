@@ -1,4 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// Prečica za pretragu prati platformu: ⌘K na macOS-u, Ctrl+K na ostalim.
+SingleActivator searchShortcut() =>
+    defaultTargetPlatform == TargetPlatform.macOS
+    ? const SingleActivator(LogicalKeyboardKey.keyK, meta: true)
+    : const SingleActivator(LogicalKeyboardKey.keyK, control: true);
+
+String searchShortcutLabel() =>
+    defaultTargetPlatform == TargetPlatform.macOS ? '⌘K' : 'Ctrl+K';
 
 class ShortcutHints extends StatelessWidget {
   const ShortcutHints({super.key});
@@ -26,7 +37,10 @@ class ShortcutHints extends StatelessWidget {
         spacing: 16,
         runSpacing: 6,
         children: [
-          for (final (key, label) in hints)
+          for (final (key, label) in [
+            ...hints,
+            (searchShortcutLabel(), 'pretraga'),
+          ])
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
