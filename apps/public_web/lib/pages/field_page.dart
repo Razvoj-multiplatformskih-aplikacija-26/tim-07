@@ -2,6 +2,7 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:messages/messages.dart';
 
+import '../components/available_slots.dart';
 import '../components/opening_hours_table.dart';
 import '../data/fields.dart';
 
@@ -51,6 +52,11 @@ class FieldPage extends StatelessComponent {
       section([
         h2([.text('Radno vreme')]),
         OpeningHoursTable(schedules: schedules),
+      ]),
+      section([
+        h2([.text('Slobodni termini')]),
+        AvailableSlots(fieldId: field.id.value),
+        p([.text('Termin se rezerviše u aplikaciji Terenzo.')]),
       ]),
     ]);
   }

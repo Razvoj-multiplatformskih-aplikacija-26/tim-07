@@ -1,4 +1,5 @@
 import 'package:bloc/bloc.dart';
+import 'package:contract/contract.dart';
 import 'package:domain/domain.dart';
 import 'package:equatable/equatable.dart';
 import 'package:messages/messages.dart';
@@ -129,6 +130,13 @@ final class AvailabilityBloc
     } on ServerUnreachableException {
       if (request != _request) return;
       emit(AvailabilityNeedsConnection(day: day));
+    } on ServerRejectedException catch (rejection) {
+      if (request != _request) return;
+      // Teren je u međuvremenu deaktiviran, pa ga server više ne prikazuje.
+      final message = rejection.error.code == ErrorCodes.notFound
+          ? fieldNotAvailableMessage
+          : describeError(rejection);
+      emit(AvailabilityError(message, day: day));
     } catch (error) {
       if (request != _request) return;
       emit(AvailabilityError(describeError(error), day: day));

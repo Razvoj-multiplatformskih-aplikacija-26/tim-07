@@ -513,10 +513,13 @@ dart run tool/serve.dart
 
 Prva komanda je potrebna samo jednom. Sajt je na http://localhost:8084. Druga adresa servera se zadaje pri build-u: `--dart-define=SERVER_URL=http://<adresa>:8080`. Posle promene podataka o terenu treba ponoviti build.
 
+Slobodni termini nisu u HTML-u: čita ih ostrvo iz pregledača, direktno sa API servera, kroz isti `AvailabilityBloc` kao mobilna aplikacija ([odluka 5](docs/kt4-decisions.md#5-ostrvo-slobodni-termini-na-stranici-terena)). Zato adresa sajta mora da bude u `CORS_ORIGINS` u `.env`. Pre novog build-a ugasi `serve.dart`, jer koriste isti port.
+
 | Šta | Gde |
 | --- | --- |
 | rute i okvir stranice | `apps/public_web/lib/app.dart` |
 | čitanje terena sa servera | `apps/public_web/lib/data/fields.dart` |
+| slobodni termini u pregledaču (ostrvo) | `apps/public_web/lib/components/available_slots.dart` |
 | CSS promenljive iz `design_tokens` | `apps/public_web/lib/styles/brand.dart` |
 | slanje stranica i status 404 | `apps/public_web/tool/serve.dart` |
 

@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:messages/messages.dart';
 
 import '../navigation/app_router.dart';
-import '../text/field_texts.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/sport_icon.dart';
 import '../widgets/sync_status.dart';
@@ -208,7 +207,7 @@ class _Availability extends StatelessWidget {
           AvailabilityEmpty() => const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Text(
-              'Teren ne radi izabranog dana.',
+              fieldClosedMessage,
               textAlign: TextAlign.center,
             ),
           ),
@@ -216,7 +215,7 @@ class _Availability extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Slobodnih termina: ${loaded.freeCount} od ${loaded.slots.length}',
+                freeSlotsLabel(loaded.freeCount, loaded.slots.length),
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   color: colorScheme.primary,

@@ -5,6 +5,7 @@
 // Generated with jaspr_builder
 
 import 'package:jaspr/server.dart';
+import 'package:public_web/components/available_slots.dart' as _available_slots;
 import 'package:public_web/components/opening_hours_table.dart'
     as _opening_hours_table;
 import 'package:public_web/components/site_header.dart' as _site_header;
@@ -31,8 +32,17 @@ import 'package:public_web/app.dart' as _app;
 /// }
 /// ```
 ServerOptions get defaultServerOptions => ServerOptions(
+  clientId: 'main.client.dart.js',
+  clients: {
+    _available_slots.AvailableSlots:
+        ClientTarget<_available_slots.AvailableSlots>(
+          'available_slots',
+          params: __available_slotsAvailableSlots,
+        ),
+  },
   styles: () => [
     ..._app.App.styles,
+    ..._available_slots.SlotPicker.styles,
     ..._opening_hours_table.OpeningHoursTable.styles,
     ..._site_header.SiteHeader.styles,
     ..._field_page.FieldPage.styles,
@@ -41,3 +51,7 @@ ServerOptions get defaultServerOptions => ServerOptions(
     ..._privacy_page.PrivacyPage.styles,
   ],
 );
+
+Map<String, Object?> __available_slotsAvailableSlots(
+  _available_slots.AvailableSlots c,
+) => {'fieldId': c.fieldId};

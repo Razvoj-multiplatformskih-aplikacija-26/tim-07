@@ -10,6 +10,8 @@ resolution: workspace
 dependencies:
   api_client:
     path: ../../packages/api_client
+  blocs:
+    path: ../../packages/blocs
   design_tokens:
     path: ../../packages/design_tokens
   domain:
