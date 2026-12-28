@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:blocs/blocs.dart';
+import 'package:contract/contract.dart';
 import 'package:domain/domain.dart';
 import 'package:messages/messages.dart';
 import 'package:test/test.dart';
@@ -238,6 +239,18 @@ void main() {
         await b.close();
       },
     );
+
+    test('deaktiviran teren: poruka kaže da više nije dostupan', () async {
+      source.error = const ServerRejectedException(
+        ErrorDto(code: ErrorCodes.notFound),
+      );
+      final b = bloc()..add(const AvailabilityRequested());
+
+      final error = await b.stream.firstWhere((s) => s is AvailabilityError);
+
+      expect((error as AvailabilityError).message, fieldNotAvailableMessage);
+      await b.close();
+    });
 
     test('nepoznata greška servera nije tehnički tekst', () async {
       source.error = const FormatException('Unexpected character at 0');

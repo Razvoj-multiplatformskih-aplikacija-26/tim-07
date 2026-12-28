@@ -10,7 +10,6 @@ import 'package:mobile/data/mobile_field_repository.dart';
 import 'package:mobile/data/mobile_repository.dart';
 import 'package:mobile/data/mobile_schedule_repository.dart';
 import 'package:mobile/main.dart';
-import 'package:mobile/text/field_texts.dart';
 
 /// Glavni tok: posetilac bira teren i termin, prijavi se, rezerviše i vidi rezervaciju „Na čekanju“.
 ///

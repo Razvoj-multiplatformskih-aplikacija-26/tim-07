@@ -1,5 +1,4 @@
 import 'package:blocs/blocs.dart';
-import 'package:domain/domain.dart';
 import 'package:messages/messages.dart';
 
 /// Nazivi redosleda u listi terena.
@@ -20,13 +19,3 @@ String locationNoticeLabel(LocationNotice notice) => switch (notice) {
 String distanceLabel(double km) => km < 1
     ? '${(km * 1000).round()} m'
     : '${km.toStringAsFixed(1)} km';
-
-/// Šta piše uz termin.
-String slotStateLabel(SlotState state) {
-  return switch (state) {
-    SlotState.free => 'Slobodan termin',
-    SlotState.taken => 'Zauzet termin',
-    SlotState.blocked => 'Teren je blokiran',
-    SlotState.past => 'Termin je prošao',
-  };
-}
