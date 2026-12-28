@@ -19,7 +19,12 @@ void main() {
       await File('$root/$page/index.html').create(recursive: true).then((file) => file.writeAsString(text));
     }
     await File('${folder.path}/tajna.txt').writeAsString('tajna');
-    await Link('$root/precica.txt').create('${folder.path}/tajna.txt');
+    try {
+      await Link('$root/precica.txt').create('${folder.path}/tajna.txt');
+    } on FileSystemException {
+      // Windows bez Developer Mode-a ne dozvoljava prečice; tu se proverava samo adresa.
+      if (!Platform.isWindows) rethrow;
+    }
     server = await shelf_io.serve(siteHandler(root), InternetAddress.loopbackIPv4, 0);
   });
 

@@ -515,6 +515,8 @@ Prva komanda je potrebna samo jednom. Sajt je na http://localhost:8084. Druga ad
 
 Slobodni termini nisu u HTML-u: čita ih ostrvo iz pregledača, direktno sa API servera, kroz isti `AvailabilityBloc` kao mobilna aplikacija ([odluka 5](docs/kt4-decisions.md#5-ostrvo-slobodni-termini-na-stranici-terena)). Zato adresa sajta mora da bude u `CORS_ORIGINS` u `.env`. Pre novog build-a ugasi `serve.dart`, jer koriste isti port.
 
+Gotove stranice proverava `sh tool/check_pages.sh`: jezik, naslov, opis, nivoe naslova, opise slika i podatke o terenu. Ceo sajt radi tastaturom, a okvir fokusa i tamna šema su u `brand.dart`.
+
 | Šta | Gde |
 | --- | --- |
 | rute i okvir stranice | `apps/public_web/lib/app.dart` |

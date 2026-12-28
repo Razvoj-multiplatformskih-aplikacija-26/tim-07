@@ -12,6 +12,7 @@ Map<String, String> colorVariables(tokens.ColorTokens colors) => {
   '--color-surface-container': cssColor(colors.surfaceContainer),
   '--color-outline-variant': cssColor(colors.outlineVariant),
   '--color-error': cssColor(colors.error),
+  '--color-focus': cssColor(colors.primary),
 };
 
 Map<String, String> get sizeVariables => {
@@ -54,6 +55,8 @@ final brandStyles = [
   ),
   css('h2').styles(raw: {'font-size': 'var(--text-title)', 'line-height': '${tokens.TextTokens.titleLarge.height}'}),
   css('a').styles(color: const Color.variable('--color-primary')),
+  // Okvir se vidi samo kad se stranica koristi tastaturom, ne i posle klika mišem.
+  css(':focus-visible').styles(raw: {'outline': '3px solid var(--color-focus)', 'outline-offset': '2px'}),
   css('main').styles(
     maxWidth: 60.rem,
     padding: .symmetric(horizontal: const Unit.variable('--space-l')),
