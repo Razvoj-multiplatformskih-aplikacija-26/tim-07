@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:api_client/api_client.dart';
 import 'package:design_tokens/design_tokens.dart';
@@ -53,6 +54,21 @@ FieldInfo info(SportsField field) => FieldInfo(
 
 Future<String> html(Component page) async =>
     utf8.decode((await renderComponent(Document(lang: 'sr-Latn', body: page))).body);
+
+/// Kontrast po WCAG pravilu: 4,5 je najmanje za običan tekst.
+double contrast(int a, int b) {
+  double luminance(int argb) {
+    double channel(int shift) {
+      final value = (argb >> shift & 0xFF) / 255;
+      return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4).toDouble();
+    }
+
+    return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
+  }
+
+  final (first, second) = (luminance(a), luminance(b));
+  return (max(first, second) + 0.05) / (min(first, second) + 0.05);
+}
 
 void main() {
   setUpAll(() => Jaspr.initializeApp(options: defaultServerOptions));
@@ -131,6 +147,30 @@ void main() {
   test('colors come from design_tokens for the light and the dark scheme', () {
     expect(colorVariables(ColorTokens.light)['--color-primary'], '#3c6939');
     expect(colorVariables(ColorTokens.dark)['--color-primary'], '#a1d39a');
+  });
+
+  test('text and the focus outline are readable in both schemes', () {
+    for (final colors in [ColorTokens.light, ColorTokens.dark]) {
+      for (final (text, background) in [
+        (colors.onSurface, colors.surface),
+        (colors.onSurfaceVariant, colors.surface),
+        (colors.primary, colors.surface),
+        (colors.onPrimary, colors.primary),
+        (colors.onSurface, colors.surfaceContainer),
+        (colors.onSurfaceVariant, colors.surfaceContainer),
+        (colors.primary, colors.surfaceContainer),
+      ]) {
+        expect(contrast(text, background), greaterThanOrEqualTo(4.5), reason: '${cssColor(text)} na ${cssColor(background)}');
+      }
+    }
+  });
+
+  test('every page shows the keyboard focus', () async {
+    final page = await html(App(fields: [info(field(1))]));
+    final rules = brandStyles.map((rule) => rule.toCss()).join();
+
+    expect(rules, contains(':focus-visible'));
+    expect(page, contains('--color-focus: var(--color-on-primary)'));
   });
 
   group('loadFields', () {

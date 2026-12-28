@@ -33,6 +33,8 @@ class SiteHeader extends StatelessComponent {
         gap: Gap.all(const Unit.variable('--space-s')),
         color: const Color.variable('--color-on-primary'),
         backgroundColor: const Color.variable('--color-primary'),
+        // Zaglavlje je u boji fokusa, pa okvir ovde mora da bude svetao na tamnom ili obrnuto.
+        raw: {'--color-focus': 'var(--color-on-primary)'},
       ),
       css('a').styles(
         display: .inlineFlex,

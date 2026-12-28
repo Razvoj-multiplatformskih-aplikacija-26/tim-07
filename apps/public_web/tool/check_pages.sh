@@ -42,7 +42,8 @@ done
 
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
-find "$root" -name index.html | sort > "$list"
+# packages/ su tuđi fajlovi koje build ostavi, a ne naše stranice.
+find "$root" -path "$root/packages" -prune -o -name index.html -print | sort > "$list"
 while IFS= read -r page; do check_page "$page"; done < "$list"
 
 # Podaci o terenu moraju da budu u HTML-u, pre JavaScript-a.
@@ -52,6 +53,7 @@ for page in "$root"/tereni/*/index.html; do
   fields=$((fields + 1))
   has "$page" '[0-9] RSD' 'cena'
   has "$page" 'Radno vreme' 'radno vreme'
+  has "$page" 'Slobodni termini se učitavaju' 'rečenica umesto slobodnih termina'
 done
 [ "$fields" -gt 0 ] || fail "$root/tereni" 'nema nijedne stranice terena'
 
